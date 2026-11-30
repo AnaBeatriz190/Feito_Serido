@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_grid, pagination, empty %}
+
+{% block title %}{% if category %}{{ category.name }}{% elif query %}Busca: {{ query }}{% else %}Produtos artesanais{% endif %} · {{ site_name }}{% endblock %}
+{% block description %}{{ category.description if category else "Catálogo de produtos artesanais de Picuí e do Seridó: cerâmica, rendas, redes, couro, madeira e sabores do sertão." }}{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head">
+    <nav class="breadcrumb" aria-label="Você está em">
+      <a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}
+      {% if category %}<a href="{{ url_for('public.catalog_page') }}">Produtos</a>{{ icon("chevron-right") }}<span>{{ category.name }}</span>
+      {% else %}<span>Produtos</span>{% endif %}
+    </nav>
+    <h1>{% if query %}Resultados para “{{ query }}”{% elif category %}{{ category.name }}{% else %}Todos os produtos{% endif %}</h1>
+    <p>{{ category.description if category else "Peças feitas à mão por artesãs e artesãos de Picuí e região." }}</p>
+  </div>
+
+  <div class="catalog-layout" style="margin-top: 24px">
+    <aside class="filters" id="filtros" aria-label="Filtros">
+      <form method="get" action="{{ url_for('public.catalog_page') }}">
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        {% if sort != "recentes" %}<input type="hidden" name="ordem" value="{{ sort }}">{% endif %}
+        <div class="filter-group">
+          <h3>Categorias</h3>
+          {% set base_args = request.args.to_dict() %}
+          {% set _ = base_args.pop("categoria", None) %}
+          {% set _ = base_args.pop("pagina", None) %}
+          <ul class="filter-list">
+            <li><a href="{{ url_for('public.catalog_page', **base_args) }}" class="{{ 'is-active' if not category }}">Todas</a></li>
+            {% for c in categories %}
+              <li><a href="{{ url_for('public.catalog_page', categoria=c.slug, **base_args) }}" class="{{ 'is-active' if category and category.slug == c.slug }}">{{ c.name }}</a></li>
+            {% endfor %}
+          </ul>
+          {% if category %}<input type="hidden" name="categoria" value="{{ category.slug }}">{% endif %}
+        </div>
+        <div class="filter-group">
+          <h3>Faixa de preço</h3>
+          <div class="price-range">
+            <label class="sr-only" for="min">Preço mínimo</label>
+            <input class="input" id="min" name="min" type="number" min="0" step="1" inputmode="numeric" placeholder="Mín. R$" value="{{ min_price|int if min_price else '' }}">
+            <label class="sr-only" for="max">Preço máximo</label>
+            <input class="input" id="max" name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="Máx. R$" value="{{ max_price|int if max_price else '' }}">
+          </div>
+        </div>
+        <div class="filter-group">
+          <label class="check"><input type="checkbox" name="disponivel" value="1" {{ "checked" if available_only }}> Somente disponíveis</label>
+        </div>
+        <div class="filter-group">
+          <button class="btn btn-dark btn-block btn-sm" type="submit">Aplicar filtros</button>
+          {% if min_price or max_price or available_only or category or query %}
+            <a class="btn btn-ghost btn-block btn-sm" style="margin-top:6px" href="{{ url_for('public.catalog_page') }}">Limpar tudo</a>
+          {% endif %}
+        </div>
+      </form>
+    </aside>
+
+    <section aria-label="Produtos">
+      <div class="catalog-toolbar">
+        <div class="row">
+          <button class="btn btn-sm filters-toggle" type="button" data-toggle="filtros" aria-controls="filtros" aria-expanded="false">{{ icon("sliders", "icon-sm") }} Filtros</button>
+          <span class="result-count"><strong>{{ total }}</strong> {{ "produto encontrado" if total == 1 else "produtos encontrados" }}</span>
+        </div>
+        <form method="get" action="{{ url_for('public.catalog_page') }}" class="row">
+          {% for key, value in request.args.items() if key not in ("ordem", "pagina") %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+          {% endfor %}
+          <label class="small muted" for="ordem">Ordenar por</label>
+          <select class="select" id="ordem" name="ordem" data-autosubmit>
+            {% for key, value in sorts.items() %}
+              <option value="{{ key }}" {{ "selected" if key == sort }}>{{ value[2] }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button class="btn btn-sm" type="submit">OK</button></noscript>
+        </form>
+      </div>
+
+      {% if query or min_price or max_price or available_only %}
+        <div class="active-filters">
+          {% set args = request.args.to_dict() %}
+          {% if query %}
+            {% set a = args.copy() %}{% set _ = a.pop("q") %}{% set _ = a.pop("pagina", None) %}
+            <a class="chip" href="{{ url_for('public.catalog_page', **a) }}">Busca: {{ query }} {{ icon("x") }}</a>
+          {% endif %}
+          {% if min_price or max_price %}
+            {% set a = args.copy() %}{% set _ = a.pop("min", None) %}{% set _ = a.pop("max", None) %}{% set _ = a.pop("pagina", None) %}
+            <a class="chip" href="{{ url_for('public.catalog_page', **a) }}">
+              {% if min_price and max_price %}{{ min_price|brl }} a {{ max_price|brl }}{% elif min_price %}A partir de {{ min_price|brl }}{% else %}Até {{ max_price|brl }}{% endif %}
+              {{ icon("x") }}</a>
+          {% endif %}
+          {% if available_only %}
+            {% set a = args.copy() %}{% set _ = a.pop("disponivel") %}{% set _ = a.pop("pagina", None) %}
+            <a class="chip" href="{{ url_for('public.catalog_page', **a) }}">Disponíveis {{ icon("x") }}</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if products %}
+        {{ product_grid(products, favorites, "cols-3") }}
+        {{ pagination(page, pages, "public.catalog_page") }}
+      {% elif query or category or min_price or max_price or available_only %}
+        {{ empty("search", "Nenhum produto encontrado", "Tente outra palavra, remova alguns filtros ou navegue por todas as categorias.", url_for('public.catalog_page'), "Ver todos os produtos") }}
+      {% else %}
+        {{ empty("store", "Ainda não há produtos na vitrine", "As artesãs estão preparando suas peças. Volte em breve!") }}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

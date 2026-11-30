@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import thumb, status_badge, empty %}
+
+{% block title %}Minhas compras · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container container-narrow" style="max-width: 880px">
+  <div class="page-head"><h1>Minha conta</h1></div>
+  <div style="margin-top: 20px">{% include "account/_nav.html" %}</div>
+
+  {% if orders %}
+    {% for order in orders %}
+      {% set items = order.order_items or [] %}
+      <a class="order-row" href="{{ url_for('shop.order_detail', code=order.code) }}">
+        <div class="thumb-stack">
+          {% for item in items[:3] %}{{ thumb(item.product_name, item.product_image, item.product_name) }}{% endfor %}
+        </div>
+        <div>
+          <div class="order-code">#{{ order.code }}</div>
+          <div class="muted small">{{ order.created_at|date }} · {{ items|sum(attribute="quantity") }} {{ "item" if items|sum(attribute="quantity") == 1 else "itens" }}
+            {% if items %}· {{ items[0].product_name }}{% if items|length > 1 %} e mais {{ items|length - 1 }}{% endif %}{% endif %}</div>
+        </div>
+        {{ status_badge(order.status) }}
+        <strong class="nowrap">{{ order.total|brl }}</strong>
+      </a>
+    {% endfor %}
+  {% else %}
+    {{ empty("package", "Você ainda não fez pedidos", "Quando comprar, você acompanha aqui cada etapa até a entrega.", url_for('public.catalog_page'), "Explorar produtos") }}
+  {% endif %}
+</div>
+{% endblock %}

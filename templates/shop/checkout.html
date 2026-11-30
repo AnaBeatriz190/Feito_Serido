@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "macros.html" import thumb, csrf, field_error, field_attrs %}
+
+{% block title %}Finalizar pedido · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head">
+    <div class="steps" aria-label="Etapas">
+      <span class="step is-done"><span class="num">{{ icon("check", "icon-sm") }}</span> Carrinho</span><span class="sep"></span>
+      <span class="step is-current"><span class="num">2</span> Entrega e pagamento</span><span class="sep"></span>
+      <span class="step"><span class="num">3</span> Confirmação</span>
+    </div>
+    <h1>Finalizar pedido</h1>
+    <p>Confira seus dados. Depois do pedido, cada artesã fala com você pelo WhatsApp para confirmar pagamento e entrega.</p>
+  </div>
+
+  <form class="cart-layout" method="post" style="margin-top: 24px" novalidate>
+    {{ csrf() }}
+    <div class="form-card">
+      <section class="form-section">
+        <h2>Seus dados</h2>
+        <p>Usados apenas pelas artesãs deste pedido para falar com você.</p>
+        <div class="field {{ 'has-error' if errors.name }}">
+          <label class="label" for="name">Nome completo</label>
+          <input class="input" id="name" name="name" value="{{ form.name }}" autocomplete="name" required {{ field_attrs(errors, 'name') }}>
+          {{ field_error(errors, 'name') }}
+        </div>
+        <div class="field-row">
+          <div class="field {{ 'has-error' if errors.phone }}">
+            <label class="label" for="phone">WhatsApp</label>
+            <input class="input" id="phone" name="phone" value="{{ form.phone }}" autocomplete="tel" inputmode="tel" data-mask="phone" placeholder="(83) 99999-9999" required {{ field_attrs(errors, 'phone') }}>
+            {{ field_error(errors, 'phone') }}
+          </div>
+          <div class="field">
+            <label class="label" for="email">E-mail</label>
+            <input class="input" id="email" name="email" type="email" value="{{ form.email }}" autocomplete="email">
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h2>Entrega</h2>
+        <p>O frete para entrega é combinado direto com a artesã.</p>
+        <div class="choice-grid">
+          <label class="choice">
+            <input type="radio" name="delivery_method" value="pickup" {{ "checked" if form.delivery_method != "delivery" }}>
+            <span><strong>Retirar com a artesã</strong><span>Sem custo. Local e horário combinados pelo WhatsApp.</span></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="delivery_method" value="delivery" {{ "checked" if form.delivery_method == "delivery" }}>
+            <span><strong>Receber no endereço</strong><span>Frete combinado conforme a distância.</span></span>
+          </label>
+        </div>
+        {{ field_error(errors, 'delivery_method') }}
+
+        <div data-show-when="delivery_method=delivery" style="margin-top: 20px">
+          <div class="field-row">
+            <div class="field {{ 'has-error' if errors.zip }}">
+              <label class="label" for="zip">CEP <span class="optional">(opcional)</span></label>
+              <input class="input" id="zip" name="zip" value="{{ form.zip }}" inputmode="numeric" data-mask="cep" placeholder="58175-000" autocomplete="postal-code" {{ field_attrs(errors, 'zip') }}>
+              {{ field_error(errors, 'zip') }}
+            </div>
+            <div class="field {{ 'has-error' if errors.city }}">
+              <label class="label" for="city">Cidade</label>
+              <input class="input" id="city" name="city" value="{{ form.city }}" autocomplete="address-level2" data-required {{ field_attrs(errors, 'city') }}>
+              {{ field_error(errors, 'city') }}
+            </div>
+            <div class="field {{ 'has-error' if errors.state }}">
+              <label class="label" for="state">Estado</label>
+              <select class="select" id="state" name="state" autocomplete="address-level1" data-required>
+                {% for uf in states %}<option value="{{ uf }}" {{ "selected" if form.state == uf }}>{{ uf }}</option>{% endfor %}
+              </select>
+              {{ field_error(errors, 'state') }}
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field {{ 'has-error' if errors.street }}" style="grid-column: span 2">
+              <label class="label" for="street">Rua</label>
+              <input class="input" id="street" name="street" value="{{ form.street }}" autocomplete="address-line1" data-required {{ field_attrs(errors, 'street') }}>
+              {{ field_error(errors, 'street') }}
+            </div>
+            <div class="field {{ 'has-error' if errors.number }}">
+              <label class="label" for="number">Número</label>
+              <input class="input" id="number" name="number" value="{{ form.number }}" data-required {{ field_attrs(errors, 'number') }}>
+              {{ field_error(errors, 'number') }}
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field {{ 'has-error' if errors.district }}">
+              <label class="label" for="district">Bairro</label>
+              <input class="input" id="district" name="district" value="{{ form.district }}" data-required {{ field_attrs(errors, 'district') }}>
+              {{ field_error(errors, 'district') }}
+            </div>
+            <div class="field">
+              <label class="label" for="complement">Complemento <span class="optional">(opcional)</span></label>
+              <input class="input" id="complement" name="complement" value="{{ form.complement }}" autocomplete="address-line2">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h2>Pagamento</h2>
+        <p>Nada é cobrado agora. Você paga direto à artesã depois que ela confirmar o pedido.</p>
+        <div class="choice-grid">
+          {% for value, label in PAYMENT_METHODS.items() %}
+            <label class="choice">
+              <input type="radio" name="payment_method" value="{{ value }}" {{ "checked" if form.payment_method == value }}>
+              <span><strong>{{ label }}</strong>
+                <span>{{ {"pix": "Chave enviada pela artesã no WhatsApp.", "cash": "Na retirada ou entrega.", "card": "Se a artesã tiver maquininha."}[value] }}</span></span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ field_error(errors, 'payment_method') }}
+      </section>
+
+      <section class="form-section">
+        <div class="field">
+          <label class="label" for="notes">Observações <span class="optional">(opcional)</span></label>
+          <textarea class="textarea" id="notes" name="notes" maxlength="1000" placeholder="Cor preferida, presente, melhor horário para contato…">{{ form.notes }}</textarea>
+        </div>
+      </section>
+    </div>
+
+    <aside class="summary card">
+      <h2 style="font-size: 1.25rem">Seu pedido</h2>
+      {% for group in cart.groups %}
+        <div style="margin-bottom: 14px">
+          <div class="small muted" style="font-weight: 700; margin-bottom: 6px">{{ group.artisan.store_name or group.artisan.full_name }}</div>
+          {% for line in group.lines %}
+            <div class="row" style="flex-wrap: nowrap; margin-bottom: 8px">
+              {{ thumb(line.product.name, line.product.images[0] if line.product.images else None, line.product.id) }}
+              <span style="flex: 1; font-size: 0.88rem; line-height: 1.35">{{ line.product.name }}<br><span class="muted">{{ line.quantity }} × {{ line.product.price|brl }}</span></span>
+              <strong class="small nowrap">{{ line.line_total|brl }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <dl class="summary-lines" style="padding-top: 12px; border-top: 1px solid var(--line)">
+        <div><dt>Produtos</dt><dd>{{ cart.subtotal|brl }}</dd></div>
+        <div><dt>Entrega</dt><dd class="muted" style="font-weight:500">A combinar</dd></div>
+      </dl>
+      <div class="summary-total"><span>Total</span><strong>{{ cart.subtotal|brl }}</strong></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top: 18px">Confirmar pedido</button>
+      <p class="xsmall muted" style="margin: 12px 0 0; text-align: center">Ao confirmar, seus dados de contato e entrega são compartilhados apenas com as artesãs deste pedido.</p>
+      <a class="link-plain small" href="{{ url_for('shop.cart_page') }}" style="margin-top: 12px">{{ icon("arrow-left", "icon-sm") }} Voltar ao carrinho</a>
+    </aside>
+  </form>
+</div>
+{% endblock %}

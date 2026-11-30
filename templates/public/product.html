@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_grid, placeholder, avatar, stars, fav_button, csrf, status_badge %}
+
+{% block title %}{{ product.name }} · {{ artisan.store_name or artisan.full_name }} · {{ site_name }}{% endblock %}
+{% block description %}{{ (product.description or product.name)[:155] }}{% endblock %}
+{% block og_image %}{% if product.images %}<meta property="og:image" content="{{ product.images[0] }}">{% endif %}{% endblock %}
+
+{% block main %}
+{% set out = not product.made_to_order and product.stock <= 0 %}
+{% set artisan_name = artisan.store_name or artisan.full_name %}
+<div class="container" style="padding-top: 24px">
+  <nav class="breadcrumb" aria-label="Você está em">
+    <a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}
+    <a href="{{ url_for('public.catalog_page') }}">Produtos</a>{{ icon("chevron-right") }}
+    {% if product.category %}<a href="{{ url_for('public.catalog_page', categoria=product.category.slug) }}">{{ product.category.name }}</a>{{ icon("chevron-right") }}{% endif %}
+    <span>{{ product.name }}</span>
+  </nav>
+
+  {% if product.status != "published" %}
+    <div class="notice notice-warning" style="margin-bottom: 20px">
+      {{ icon("eye") }}
+      <p>Pré-visualização: este produto está como <strong>{{ status_label(product.status, PRODUCT_STATUS)|lower }}</strong> e não aparece na vitrine.
+        <a class="link" href="{{ url_for('painel.product_edit', product_id=product.id) }}">Editar produto</a></p>
+    </div>
+  {% endif %}
+
+  <div class="product-layout">
+    <div class="gallery">
+      <div class="gallery-main">
+        {% if product.images %}
+          <img src="{{ product.images[0] }}" alt="{{ product.name }}" data-gallery-main>
+        {% else %}
+          {{ placeholder(product.name, product.id) }}
+        {% endif %}
+      </div>
+      {% if product.images|length > 1 %}
+        <div class="gallery-thumbs">
+          {% for image in product.images %}
+            <button type="button" class="{{ 'is-active' if loop.first }}" data-gallery-thumb="{{ image }}" aria-label="Ver foto {{ loop.index }}">
+              <img src="{{ image }}" alt="" loading="lazy">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="product-info">
+      {% if product.category %}<span class="eyebrow">{{ product.category.name }}</span>{% endif %}
+      <h1>{{ product.name }}</h1>
+      <div class="rating-line">
+        {% if rating %}
+          {{ stars(rating.average) }} <strong>{{ rating.average|string|replace(".", ",") }}</strong>
+          <a class="link" href="#avaliacoes">{{ rating.total }} {{ "avaliação" if rating.total == 1 else "avaliações" }}</a>
+        {% else %}
+          <span class="muted">Ainda sem avaliações</span>
+        {% endif %}
+        <span class="muted">·</span>
+        <span>por <a class="link" href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">{{ artisan_name }}</a></span>
+      </div>
+
+      <div class="buy-box">
+        <div class="price price-lg">{{ product.price|brl }}</div>
+        {% if product.made_to_order %}
+          <div class="stock-line ok">{{ icon("clock", "icon-sm") }} Feito sob encomenda · fica pronto em até {{ product.production_days }} {{ "dia" if product.production_days == 1 else "dias" }}</div>
+        {% elif out %}
+          <div class="stock-line out">{{ icon("alert-circle", "icon-sm") }} Esgotado no momento</div>
+        {% elif product.stock <= 2 %}
+          <div class="stock-line low">{{ icon("alert-circle", "icon-sm") }} {{ "Última unidade" if product.stock == 1 else "Últimas " ~ product.stock ~ " unidades" }}</div>
+        {% else %}
+          <div class="stock-line ok">{{ icon("check-circle", "icon-sm") }} Em estoque · {{ product.stock }} disponíveis</div>
+        {% endif %}
+
+        {% if is_owner %}
+          <div class="notice"><p>Este produto é da sua loja.</p></div>
+          <div class="buy-row" style="margin-top: 12px">
+            <a class="btn btn-primary" href="{{ url_for('painel.product_edit', product_id=product.id) }}">{{ icon("pencil", "icon-sm") }} Editar produto</a>
+          </div>
+        {% elif not out %}
+          <form action="{{ url_for('shop.cart_add') }}" method="post" data-add-to-cart>
+            {{ csrf() }}
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <div class="buy-row">
+              <div class="qty">
+                <button type="button" data-step="-1" aria-label="Diminuir quantidade">{{ icon("minus", "icon-sm") }}</button>
+                <label class="sr-only" for="quantity">Quantidade</label>
+                <input id="quantity" name="quantity" type="number" value="1" min="1" max="{{ 99 if product.made_to_order else [product.stock, 99]|min }}" inputmode="numeric">
+                <button type="button" data-step="1" aria-label="Aumentar quantidade">{{ icon("plus", "icon-sm") }}</button>
+              </div>
+              <button class="btn btn-primary" type="submit">{{ icon("bag") }} Adicionar ao carrinho</button>
+            </div>
+            <button class="btn btn-dark btn-block" type="submit" name="buy_now" value="1" style="margin-top: 10px">Comprar agora</button>
+          </form>
+        {% else %}
+          {% set wa = whatsapp_link(artisan.phone, "Olá! Vi \"" ~ product.name ~ "\" no Feito no Seridó. Você vai ter de novo?") %}
+          {% if wa %}<a class="btn btn-whatsapp btn-block" href="{{ wa }}" target="_blank" rel="noopener">{{ icon("message") }} Perguntar à artesã quando volta</a>{% endif %}
+        {% endif %}
+
+        {% if not is_owner %}
+          <div class="row" style="margin-top: 14px; justify-content: space-between">
+            <div class="fav-inline row small">{{ fav_button(product, product.id in favorites) }} <span class="muted">Salvar nos favoritos</span></div>
+            {% set wa_question = whatsapp_link(artisan.phone, "Olá! Tenho uma dúvida sobre \"" ~ product.name ~ "\" (Feito no Seridó).") %}
+            {% if wa_question %}<a class="link-plain small" href="{{ wa_question }}" target="_blank" rel="noopener">{{ icon("message", "icon-sm") }} Tirar dúvida com a artesã</a>{% endif %}
+          </div>
+        {% endif %}
+
+        <ul class="perks">
+          <li>{{ icon("hand-heart") }} <span>Feito à mão em {{ artisan.city or "Picuí" }}. Pequenas variações fazem parte do charme da peça.</span></li>
+          <li>{{ icon("truck") }} <span>Retirada com a artesã ou entrega combinada pelo WhatsApp após o pedido.</span></li>
+          <li>{{ icon("wallet") }} <span>Nada é cobrado no site: o pagamento (PIX, dinheiro ou cartão) é acertado direto com quem fez a peça.</span></li>
+        </ul>
+      </div>
+
+      <a class="artisan-mini" href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">
+        {{ avatar(artisan_name, artisan.avatar_url) }}
+        <span style="flex:1">
+          <strong>{{ artisan_name }}</strong>
+          <span class="muted">{{ artisan.craft or "Artesanato" }}{% if artisan.city %} · {{ artisan.city }}{% endif %}</span>
+        </span>
+        <span class="link-plain small">Ver loja {{ icon("chevron-right", "icon-sm") }}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="tabs-section">
+    <div class="stack">
+      <section class="card">
+        <h2>Sobre a peça</h2>
+        {% if product.description %}<div class="prose">{{ product.description }}</div>
+        {% else %}<p class="muted">A artesã ainda não escreveu uma descrição para esta peça.</p>{% endif %}
+      </section>
+
+      <section class="card" id="avaliacoes">
+        <div class="card-head"><h2>Avaliações</h2></div>
+        {% if rating %}
+          <div class="rating-summary">
+            <span class="big">{{ rating.average|string|replace(".", ",") }}</span>
+            <span>{{ stars(rating.average) }}<br><span class="muted small">{{ rating.total }} {{ "avaliação" if rating.total == 1 else "avaliações" }}</span></span>
+          </div>
+        {% endif %}
+
+        {% for review in reviews %}
+          <article class="review">
+            <div class="review-head">
+              <strong>{{ review.author_name }}</strong>
+              {{ stars(review.rating, "icon-sm") }}
+              {% if review.verified_purchase %}<span class="badge badge-success">Compra verificada</span>{% endif %}
+              <span class="muted xsmall">{{ review.created_at|date }}</span>
+              {% if current_user and review.user_id == current_user.id %}
+                <form action="{{ url_for('shop.review_delete', review_id=review.id) }}" method="post" data-confirm="Excluir sua avaliação?" style="margin-left:auto">
+                  {{ csrf() }}<button class="remove-btn" type="submit">{{ icon("trash", "icon-sm") }} Excluir</button>
+                </form>
+              {% endif %}
+            </div>
+            <p>{{ review.comment }}</p>
+          </article>
+        {% else %}
+          <p class="muted">Seja a primeira pessoa a avaliar esta peça.</p>
+        {% endfor %}
+
+        {% if can_review %}
+          <form class="stack" action="{{ url_for('shop.review_create', slug=product.slug) }}" method="post" style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line)">
+            {{ csrf() }}
+            <h3 style="font-family: var(--font-body); font-size: 1rem; font-weight: 700; margin: 0">Deixe sua avaliação</h3>
+            <fieldset style="border:0; padding:0; margin:0">
+              <legend class="label">Sua nota</legend>
+              <div class="star-input">
+                {% for value in range(5, 0, -1) %}
+                  <input type="radio" id="rating-{{ value }}" name="rating" value="{{ value }}" required>
+                  <label for="rating-{{ value }}" title="{{ value }} estrela{{ 's' if value > 1 }}">{{ icon("star") }}<span class="sr-only">{{ value }} estrela{{ 's' if value > 1 }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            <div class="field">
+              <label class="label" for="comment">Comentário</label>
+              <textarea class="textarea" id="comment" name="comment" minlength="3" maxlength="1000" required placeholder="Conte como foi sua experiência com a peça e com a artesã."></textarea>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Publicar avaliação</button></div>
+          </form>
+        {% elif not current_user %}
+          <p class="small" style="margin-top: 16px"><a class="link" href="{{ url_for('account.login', next=request.path ~ '#avaliacoes') }}">Entre na sua conta</a> para avaliar este produto.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card">
+        <h2>Detalhes</h2>
+        <dl class="specs">
+          {% if product.category %}<dt>Categoria</dt><dd>{{ product.category.name }}</dd>{% endif %}
+          <dt>Disponibilidade</dt><dd>{% if product.made_to_order %}Sob encomenda ({{ product.production_days }} dias){% elif out %}Esgotado{% else %}Pronta entrega{% endif %}</dd>
+          {% if product.length_cm or product.width_cm or product.height_cm %}
+            <dt>Medidas</dt>
+            <dd>{{ [product.length_cm, product.width_cm, product.height_cm]|select|map("string")|map("replace", ".0", "")|join(" × ") }} cm</dd>
+          {% endif %}
+          {% if product.weight_g %}<dt>Peso</dt><dd>{% if product.weight_g >= 1000 %}{{ "%.1f"|format(product.weight_g / 1000)|replace(".", ",") }} kg{% else %}{{ product.weight_g }} g{% endif %}</dd>{% endif %}
+          <dt>Origem</dt><dd>{{ artisan.city or "Picuí" }} – PB</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  {% if more_from_artisan %}
+    <section class="section-tight" style="margin-top: 32px">
+      <div class="section-head">
+        <h2>Mais de {{ artisan_name }}</h2>
+        <a class="link-plain" href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">Ver loja {{ icon("arrow-right", "icon-sm") }}</a>
+      </div>
+      {{ product_grid(more_from_artisan, favorites) }}
+    </section>
+  {% endif %}
+
+  {% if related %}
+    <section class="section-tight">
+      <div class="section-head"><h2>Você também pode gostar</h2></div>
+      {{ product_grid(related, favorites) }}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

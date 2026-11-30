@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "macros.html" import thumb, csrf, status_badge %}
+
+{% block title %}Pedido {{ order.code }} · {{ site_name }}{% endblock %}
+
+{% macro timeline(status) -%}
+{% set order_steps = ["pending", "confirmed", "shipped", "delivered"] %}
+{% set labels = {"pending": "Recebido", "confirmed": "Confirmado", "shipped": "Enviado", "delivered": "Entregue"} %}
+{% set current = order_steps.index(status) if status in order_steps else -1 %}
+<div class="timeline" aria-label="Andamento">
+  {% for step in order_steps %}<div class="tl-step {{ 'is-done' if loop.index0 <= current }}">{{ labels[step] }}</div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% block main %}
+<div class="container container-narrow" style="max-width: 920px">
+  {% if is_new %}
+    <div class="success-banner" style="margin-top: 32px">
+      <div class="check-circle">{{ icon("check") }}</div>
+      <h1>Pedido realizado!</h1>
+      <p>O pedido <strong class="order-code">{{ order.code }}</strong> foi enviado {{ "à artesã" if groups|length == 1 else "às " ~ groups|length ~ " artesãs" }}. Ela{{ "s vão" if groups|length > 1 else " vai" }} confirmar com você pelo WhatsApp. Se preferir, chame agora:</p>
+    </div>
+  {% else %}
+    <div class="page-head">
+      <nav class="breadcrumb" aria-label="Você está em"><a href="{{ url_for('account.orders') }}">Minhas compras</a>{{ icon("chevron-right") }}<span>Pedido {{ order.code }}</span></nav>
+    </div>
+  {% endif %}
+
+  <div class="row-between" style="margin: 16px 0 20px">
+    <div>
+      <h2 style="margin: 0">Pedido <span class="order-code">{{ order.code }}</span></h2>
+      <span class="muted small">Feito em {{ order.created_at|datetime }}</span>
+    </div>
+    {{ status_badge(order.status) }}
+  </div>
+
+  {% for group in groups %}
+    {% set artisan = group.artisan %}
+    {% set group_status = group.status %}
+    <section class="seller-group">
+      <div class="seller-head">
+        <strong>{{ icon("store", "icon-sm") }} {% if artisan.slug %}<a href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">{{ artisan.store_name or artisan.full_name }}</a>{% else %}Loja indisponível{% endif %}</strong>
+        {% if group.whatsapp %}<a class="btn btn-whatsapp btn-sm" href="{{ group.whatsapp }}" target="_blank" rel="noopener">{{ icon("message", "icon-sm") }} Falar com a artesã</a>{% endif %}
+      </div>
+      {% if group_status != "cancelled" %}<div style="padding: 16px 20px 4px">{{ timeline(group_status) }}</div>{% endif %}
+      {% for item in group["items"] %}
+        <article class="line-item">
+          {{ thumb(item.product_name, item.product_image, item.product_id or item.product_name) }}
+          <div class="line-info">
+            <h3>{% if item.product_slug %}<a href="{{ url_for('public.product_page', slug=item.product_slug) }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</h3>
+            <span class="muted">{{ item.quantity }} × {{ item.unit_price|brl }}{% if item.made_to_order %} · Sob encomenda{% endif %}</span>
+            <div style="margin-top: 6px">{{ status_badge(item.status) }}</div>
+          </div>
+          <div class="line-price">{{ item.line_total|brl }}</div>
+        </article>
+      {% endfor %}
+    </section>
+  {% endfor %}
+
+  <div class="split" style="margin-top: 20px">
+    <section class="card">
+      <h3>Entrega e contato</h3>
+      <dl class="kv">
+        <dt>Entrega</dt><dd>{{ DELIVERY_METHODS[order.delivery_method] }}</dd>
+        {% if order.delivery_method == "delivery" %}
+          <dt>Endereço</dt>
+          <dd>{{ order.address_street }}, {{ order.address_number }}{% if order.address_complement %} – {{ order.address_complement }}{% endif %}<br>
+            {{ order.address_district }} · {{ order.address_city }}/{{ order.address_state }}{% if order.address_zip %} · CEP {{ order.address_zip }}{% endif %}</dd>
+        {% endif %}
+        <dt>Nome</dt><dd>{{ order.customer_name }}</dd>
+        <dt>WhatsApp</dt><dd>{{ order.customer_phone }}</dd>
+        {% if order.notes %}<dt>Observações</dt><dd>{{ order.notes }}</dd>{% endif %}
+      </dl>
+    </section>
+    <section class="card">
+      <h3>Pagamento</h3>
+      <dl class="summary-lines">
+        <div><dt>Forma escolhida</dt><dd>{{ PAYMENT_METHODS[order.payment_method] }}</dd></div>
+        <div><dt>Produtos</dt><dd>{{ order.subtotal|brl }}</dd></div>
+        <div><dt>Entrega</dt><dd>{{ order.shipping_fee|brl if order.shipping_fee|float > 0 else "A combinar" }}</dd></div>
+      </dl>
+      <div class="summary-total"><span>Total</span><strong>{{ order.total|brl }}</strong></div>
+      <p class="xsmall muted" style="margin: 10px 0 0">O pagamento é feito direto à artesã. Itens cancelados não são cobrados.</p>
+    </section>
+  </div>
+
+  <div class="row-between" style="margin-top: 24px">
+    <a class="link-plain" href="{{ url_for('account.orders') }}">{{ icon("arrow-left", "icon-sm") }} Todas as compras</a>
+    {% if can_cancel %}
+      <form action="{{ url_for('shop.order_cancel', code=order.code) }}" method="post" data-confirm="Cancelar o pedido {{ order.code }}? Esta ação não pode ser desfeita.">
+        {{ csrf() }}
+        <button class="btn btn-danger btn-sm" type="submit">Cancelar pedido</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, field_error, field_attrs %}
+
+{% block title %}Meus dados · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container container-narrow" style="max-width: 880px">
+  <div class="page-head"><h1>Minha conta</h1><p>Olá, {{ user.first_name }}!</p></div>
+  <div style="margin-top: 20px">{% include "account/_nav.html" %}</div>
+
+  <div class="stack">
+    <form class="form-card" method="post" novalidate>
+      {{ csrf() }}
+      <input type="hidden" name="action" value="update">
+      <section class="form-section">
+        <h2>Dados pessoais</h2>
+        <p>Usados para preencher seus pedidos automaticamente.</p>
+        <div class="field {{ 'has-error' if errors.full_name }}">
+          <label class="label" for="full_name">Nome completo</label>
+          <input class="input" id="full_name" name="full_name" value="{{ request.form.full_name or user.full_name }}" autocomplete="name" required {{ field_attrs(errors, 'full_name') }}>
+          {{ field_error(errors, 'full_name') }}
+        </div>
+        <div class="field-row">
+          <div class="field {{ 'has-error' if errors.phone }}">
+            <label class="label" for="phone">WhatsApp</label>
+            <input class="input" id="phone" name="phone" value="{{ request.form.phone or user.phone }}" inputmode="tel" data-mask="phone" autocomplete="tel" {{ field_attrs(errors, 'phone') }}>
+            {{ field_error(errors, 'phone') }}
+          </div>
+          <div class="field">
+            <label class="label" for="email">E-mail</label>
+            <input class="input" id="email" value="{{ user.email }}" disabled>
+          </div>
+        </div>
+      </section>
+      <div class="form-actions" style="margin-top: 20px">
+        <a class="btn" href="{{ url_for('account.new_password') }}">Alterar senha</a>
+        <button class="btn btn-primary" type="submit">Salvar alterações</button>
+      </div>
+    </form>
+
+    {% if not user.is_artisan %}
+      <form class="form-card" method="post" novalidate id="vender">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="become_artisan">
+        <section class="form-section">
+          <span class="eyebrow">Venda conosco</span>
+          <h2>Ative sua loja de artesanato</h2>
+          <p>Você continua podendo comprar normalmente. Com a loja ativa, ganha acesso ao painel para cadastrar produtos e receber pedidos.</p>
+          <div class="field {{ 'has-error' if errors.store_name }}">
+            <label class="label" for="store_name">Nome da loja ou ateliê</label>
+            <input class="input" id="store_name" name="store_name" value="{{ request.form.store_name }}" placeholder="Ex.: Rendas da Maria" {{ field_attrs(errors, 'store_name') }}>
+            {{ field_error(errors, 'store_name') }}
+          </div>
+          <div class="field-row">
+            <div class="field"><label class="label" for="city">Cidade</label><input class="input" id="city" name="city" value="{{ request.form.city or 'Picuí' }}"></div>
+            <div class="field"><label class="label" for="craft">O que você faz?</label><input class="input" id="craft" name="craft" value="{{ request.form.craft }}" placeholder="Ex.: Cerâmica"></div>
+          </div>
+        </section>
+        <div class="form-actions" style="margin-top: 20px"><button class="btn btn-primary" type="submit">{{ icon("store", "icon-sm") }} Ativar minha loja</button></div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

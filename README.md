@@ -18,6 +18,56 @@ Além de seu propósito comercial, o projeto é desenvolvido como atividade aval
 
 ---
 
+## 🚀 Como executar
+
+### 1. Pré-requisitos
+
+- Python 3.11 ou superior
+- Um projeto no [Supabase](https://supabase.com) (o plano gratuito basta)
+
+### 2. Banco de dados
+
+1. No painel do Supabase, abra **SQL Editor → New query**.
+2. Cole todo o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**.
+   O script cria tabelas, políticas de segurança (RLS), funções de pedido e o bucket de imagens. Pode ser executado mais de uma vez.
+3. Em **Authentication → URL Configuration**, defina:
+   - **Site URL:** `http://127.0.0.1:5000`
+   - **Redirect URLs:** `http://127.0.0.1:5000/conta/callback` (e o endereço de produção, quando houver)
+
+### 3. Aplicação
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # preencha com as chaves do seu projeto Supabase
+python app.py             # abre em http://127.0.0.1:5000
+```
+
+### 4. Dados de demonstração (opcional)
+
+```bash
+python scripts/seed_demo.py              # cria 3 lojas, 9 produtos e uma compradora
+python scripts/seed_demo.py --remover    # remove tudo que foi criado pelo script
+```
+
+As contas de demonstração usam e-mails `@demo.feitonoserido.local`; a senha é exibida ao final do script.
+
+### Estrutura de pastas
+
+```text
+app.py              # cria a aplicação Flask, filtros de template e tratamento de erros
+config.py           # configuração lida do .env
+core/               # serviços: Supabase, sessão/login, carrinho, catálogo, utilitários, ícones
+routes/             # rotas: public (vitrine), shop (carrinho/checkout), account (conta), painel (artesã)
+templates/          # páginas Jinja (base.html + macros.html + uma pasta por área)
+static/             # css/app.css (design system), js/app.js (interações), img/
+supabase/schema.sql # banco de dados completo com RLS
+scripts/seed_demo.py
+```
+
+---
+
 ## 🎯 Objetivos
 
 ### Objetivo geral
@@ -65,7 +115,7 @@ Dessa forma, o projeto busca aliar o desenvolvimento de uma solução tecnológi
 | 🔀 **Git** | Controle de versão do código-fonte. |
 | 🐙 **GitHub** | Hospedagem do repositório e colaboração no desenvolvimento. |
 
-> **Nota técnica:** o Flask utiliza normalmente o Jinja2 como mecanismo de templates. A versão efetivamente utilizada deverá ser definida e registrada nas dependências do projeto.
+> **Nota técnica:** as páginas são renderizadas no servidor com Jinja2. Todo acesso ao banco passa pelo Flask, usando a chave pública do Supabase e o token da pessoa logada, de modo que as políticas de RLS do banco sempre se aplicam. A chave secreta não é usada pelo site, apenas pelo script de demonstração.
 
 ---
 
@@ -219,7 +269,11 @@ Também se espera evidenciar como uma solução tecnológica pode contribuir par
 
 ## 🚧 Status do projeto
 
-**Situação:** Planejamento e desenvolvimento.
+**Situação:** Versão funcional em desenvolvimento.
+
+Implementado: vitrine com busca, filtros e paginação; páginas de produto e de artesãs; cadastro e login (com confirmação de e-mail e recuperação de senha); carrinho e checkout com pedidos registrados no banco (preços e estoque validados no servidor); acompanhamento de pedidos; favoritos e avaliações; painel da artesã com cadastro de produtos e fotos, gestão de pedidos e perfil da loja.
+
+Próximos passos sugeridos: pagamento online (ex.: Mercado Pago), cálculo de frete, notificações por e-mail/WhatsApp, área administrativa e testes automatizados.
 
 O escopo, as funcionalidades e as decisões técnicas poderão ser ajustados conforme a validação dos requisitos e o andamento das atividades.
 

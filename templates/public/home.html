@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_grid, avatar, empty %}
+
+{% block main %}
+<section class="hero">
+  <div class="container">
+    <div>
+      <span class="eyebrow">Picuí · Seridó paraibano</span>
+      <h1>Arte feita à mão no coração do <em>Seridó</em></h1>
+      <p class="lead">Cerâmica, rendas, redes, couro e sabores do sertão, comprados direto de quem faz. Sem atravessador: cada peça valoriza o trabalho de uma artesã ou artesão da região.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('public.catalog_page') }}">Explorar produtos {{ icon("arrow-right") }}</a>
+        <a class="btn btn-lg" href="{{ url_for('public.artisans_page') }}">Conhecer as artesãs</a>
+      </div>
+      <ul class="hero-points">
+        <li>{{ icon("check-circle") }} Direto de quem faz</li>
+        <li>{{ icon("check-circle") }} Peças únicas e encomendas</li>
+        <li>{{ icon("check-circle") }} Combine pelo WhatsApp</li>
+      </ul>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs><clipPath id="hero-circle"><circle cx="200" cy="200" r="190"/></clipPath></defs>
+        <circle cx="200" cy="200" r="190" fill="#fbf1e8"/>
+        <g clip-path="url(#hero-circle)">
+          <circle cx="292" cy="112" r="42" fill="#f4c27c"/>
+          <path d="M0 268c70-36 130-34 200-8s140 26 200-14v160H0Z" fill="#ecd0b8"/>
+          <path d="M0 304c80-26 150-22 210 2s130 18 190-8v110H0Z" fill="#e2bc9c"/>
+          <g fill="#5d7f4f">
+            <rect x="62" y="186" width="16" height="110" rx="8"/>
+            <path d="M62 236h-14a8 8 0 0 1-8-8v-30a8 8 0 0 1 16 0v22h6Z"/>
+            <path d="M78 222h14v-30a8 8 0 0 1 16 0v38a8 8 0 0 1-8 8H78Z"/>
+          </g>
+        </g>
+        <path d="M176 112h48v16c0 9 7 14 16 21 29 21 45 52 45 88 0 55-39 91-85 91s-85-36-85-91c0-36 16-67 45-88 9-7 16-12 16-21Z" fill="#a0401a"/>
+        <path d="M170 104h60a6 6 0 0 1 0 12h-60a6 6 0 0 1 0-12Z" fill="#84330f"/>
+        <path d="M124 214h152" stroke="#f4c27c" stroke-width="6" stroke-linecap="round"/>
+        <path d="M118 250h164" stroke="#f6e4d4" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>
+        <path d="M128 282h144" stroke="#f4c27c" stroke-width="6" stroke-linecap="round"/>
+        <path d="M150 180c14-10 30-14 50-14" stroke="#c4673f" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
+      </svg>
+      <div class="hero-card one">
+        <span class="bubble">{{ icon("hand-heart") }}</span>
+        <span><strong>Feito à mão</strong>Cada peça é única</span>
+      </div>
+      <div class="hero-card two">
+        <span class="bubble">{{ icon("map-pin") }}</span>
+        <span><strong>Picuí – PB</strong>Origem garantida</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Categorias</span>
+        <h2>O que o Seridó faz de melhor</h2>
+      </div>
+      <a class="link-plain" href="{{ url_for('public.catalog_page') }}">Ver tudo {{ icon("arrow-right", "icon-sm") }}</a>
+    </div>
+    {% set tiles = {
+      "ceramica": ("#f3dccb", "palette"), "rendas-bordados": ("#f1e6d6", "sparkles"),
+      "tecelagem": ("#e4ead9", "leaf"), "couro": ("#ead9c8", "bag"),
+      "madeira": ("#efe1cd", "hand-heart"), "doces-sabores": ("#f6e3c3", "heart"),
+      "acessorios": ("#ece1ef", "sparkles"), "decoracao": ("#e3e9ee", "store"),
+    } %}
+    <div class="category-grid">
+      {% for category in categories %}
+        {% set tile = tiles.get(category.slug, ("#f1e6d9", "sparkles")) %}
+        <a class="category-tile" href="{{ url_for('public.catalog_page', categoria=category.slug) }}" style="--tile: {{ tile[0] }}">
+          <span class="tile-icon">{{ icon(tile[1]) }}</span>
+          <strong>{{ category.name }}</strong>
+          <span>{{ category.description }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Na vitrine</span>
+        <h2>Novidades das nossas artesãs</h2>
+        <p>Peças recém-chegadas, feitas em pequenas quantidades. Quando acaba, acabou.</p>
+      </div>
+      {% if products %}<a class="link-plain" href="{{ url_for('public.catalog_page') }}">Ver catálogo completo {{ icon("arrow-right", "icon-sm") }}</a>{% endif %}
+    </div>
+    {% if products %}
+      {{ product_grid(products, favorites) }}
+    {% else %}
+      {{ empty("store", "A vitrine está sendo montada",
+               "As primeiras artesãs estão cadastrando suas peças. Você faz artesanato no Seridó? Abra sua loja gratuitamente.",
+               url_for('account.register', perfil='artesa'), "Quero vender meus produtos") }}
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Como funciona</span>
+        <h2>Comprar artesanato nunca foi tão simples</h2>
+      </div>
+      <a class="link-plain" href="{{ url_for('public.how_it_works') }}">Saiba mais {{ icon("arrow-right", "icon-sm") }}</a>
+    </div>
+    <div class="steps-grid">
+      <div><h3>Escolha suas peças</h3><p>Navegue por categoria ou busque pelo que procura. Salve favoritos para depois.</p></div>
+      <div><h3>Faça o pedido</h3><p>Informe se prefere retirar ou receber em casa. Nenhum pagamento é cobrado no site.</p></div>
+      <div><h3>Combine com a artesã</h3><p>Ela confirma o pedido e combina com você pagamento (PIX, dinheiro ou cartão) e entrega.</p></div>
+      <div><h3>Acompanhe</h3><p>Veja em “Minhas compras” quando o pedido for confirmado, enviado e entregue.</p></div>
+    </div>
+  </div>
+</section>
+
+{% if artisans %}
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Quem faz</span>
+        <h2>Conheça as mãos por trás das peças</h2>
+      </div>
+      <a class="link-plain" href="{{ url_for('public.artisans_page') }}">Todas as artesãs {{ icon("arrow-right", "icon-sm") }}</a>
+    </div>
+    <div class="artisan-grid">
+      {% for artisan in artisans %}
+        {% set count = (artisan.products[0].count if artisan.products else 0) %}
+        <a class="artisan-card" href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">
+          {{ avatar(artisan.store_name or artisan.full_name, artisan.avatar_url, "avatar-lg") }}
+          <h3>{{ artisan.store_name or artisan.full_name }}</h3>
+          <span class="muted">{{ artisan.craft or "Artesanato" }}{% if artisan.city %} · {{ artisan.city }}{% endif %}</span>
+          <span class="badge badge-muted plain">{{ count }} {{ "produto" if count == 1 else "produtos" }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <span class="eyebrow" style="color:#f4c27c">Para artesãs e artesãos</span>
+        <h2>Sua arte merece ser vista além da feira</h2>
+        <p>Abra sua loja em minutos, cadastre peças com fotos e acompanhe cada pedido no seu painel, do recebimento à entrega.</p>
+      </div>
+      <div class="row">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('account.register', perfil='artesa') }}">Abrir minha loja</a>
+        <a class="btn btn-lg" style="--btn-bg:transparent;--btn-fg:#fff;--btn-border:#5b4d44" href="{{ url_for('public.how_it_works') }}#vender">Como funciona</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "painel/_layout.html" %}
+{% from "macros.html" import csrf, field_error, field_attrs %}
+
+{% block title %}{{ "Editar produto" if product else "Novo produto" }} · Painel · {{ site_name }}{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <div>
+    <nav class="breadcrumb" aria-label="Você está em"><a href="{{ url_for('painel.products') }}">Produtos</a>{{ icon("chevron-right") }}<span>{{ product.name if product else "Novo produto" }}</span></nav>
+    <h1>{{ "Editar produto" if product else "Novo produto" }}</h1>
+  </div>
+  {% if product %}<a class="btn" href="{{ url_for('public.product_page', slug=product.slug) }}">{{ icon("eye", "icon-sm") }} Ver na vitrine</a>{% endif %}
+</div>
+
+<form class="form-card" method="post" enctype="multipart/form-data" novalidate>
+  {{ csrf() }}
+
+  <section class="form-section">
+    <h2>Fotos</h2>
+    <p>Até {{ max_images }} fotos (JPG, PNG ou WebP, até 5 MB cada). A primeira é a capa. Fotos com luz natural e fundo neutro vendem mais.</p>
+    <div class="upload-grid">
+      {% for url in (form.images or []) %}
+        <div class="upload-item">
+          <img src="{{ url }}" alt="Foto {{ loop.index }}">
+          {% if loop.first %}<span class="badge badge-brand plain cover">Capa</span>{% endif %}
+          <label><input type="checkbox" name="keep_images" value="{{ url }}" checked> Manter</label>
+        </div>
+      {% endfor %}
+      <label class="dropzone">
+        {{ icon("upload", "icon-lg") }}
+        <span>Adicionar fotos</span>
+        <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-image-input="new-previews">
+      </label>
+    </div>
+    <div class="upload-grid" id="new-previews" style="margin-top: 12px"></div>
+    {{ field_error(errors, 'images') }}
+  </section>
+
+  <section class="form-section">
+    <h2>Informações</h2>
+    <p>Conte a história da peça: material, técnica, tempo de produção. Isso aproxima a cliente.</p>
+    <div class="field {{ 'has-error' if errors.name }}">
+      <label class="label" for="name">Nome do produto</label>
+      <input class="input" id="name" name="name" value="{{ form.name }}" maxlength="120" required placeholder="Ex.: Moringa de barro com pintura floral" {{ field_attrs(errors, 'name') }}>
+      {{ field_error(errors, 'name') }}
+    </div>
+    <div class="field {{ 'has-error' if errors.category_id }}">
+      <label class="label" for="category_id">Categoria</label>
+      <select class="select" id="category_id" name="category_id" required {{ field_attrs(errors, 'category_id') }}>
+        <option value="">Selecione…</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ "selected" if form.category_id == c.id }}>{{ c.name }}</option>{% endfor %}
+      </select>
+      {{ field_error(errors, 'category_id') }}
+    </div>
+    <div class="field {{ 'has-error' if errors.description }}">
+      <label class="label" for="description">Descrição <span class="optional">(recomendado)</span></label>
+      <textarea class="textarea" id="description" name="description" rows="6" maxlength="5000" placeholder="Feita à mão com barro de Picuí, queimada em forno a lenha…">{{ form.description or "" }}</textarea>
+      {{ field_error(errors, 'description') }}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>Preço e disponibilidade</h2>
+    <p>Você pode alterar a qualquer momento.</p>
+    <div class="field-row">
+      <div class="field {{ 'has-error' if errors.price }}">
+        <label class="label" for="price">Preço</label>
+        <div class="input-group"><span class="prefix">R$</span>
+          <input class="input" id="price" name="price" value="{{ form.price_raw or '' }}" inputmode="decimal" placeholder="0,00" required {{ field_attrs(errors, 'price') }}>
+        </div>
+        {{ field_error(errors, 'price') }}
+      </div>
+      <div class="field {{ 'has-error' if errors.stock }}" data-show-when="made_to_order=off">
+        <label class="label" for="stock">Quantidade em estoque</label>
+        <input class="input" id="stock" name="stock" type="number" min="0" max="100000" value="{{ form.stock if form.stock is not none else '' }}" inputmode="numeric" {{ field_attrs(errors, 'stock') }}>
+        {{ field_error(errors, 'stock') }}
+      </div>
+      <div class="field {{ 'has-error' if errors.production_days }}" data-show-when="made_to_order=on">
+        <label class="label" for="production_days">Prazo de produção (dias)</label>
+        <input class="input" id="production_days" name="production_days" type="number" min="1" max="120" value="{{ form.production_days or '' }}" inputmode="numeric" {{ field_attrs(errors, 'production_days') }}>
+        {{ field_error(errors, 'production_days') }}
+      </div>
+    </div>
+    <div class="field" style="margin-top: 16px">
+      <label class="check"><input type="checkbox" name="made_to_order" {{ "checked" if form.made_to_order }}>
+        <span><strong>Feito sob encomenda</strong><br><span class="muted small">A peça é produzida depois do pedido; não controla estoque.</span></span></label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>Medidas e peso <span class="optional" style="font-weight:500; color: var(--ink-3)">(opcional)</span></h2>
+    <p>Ajudam a cliente a entender o tamanho e a combinar o frete.</p>
+    <div class="field-row">
+      <div class="field"><label class="label" for="length_cm">Comprimento (cm)</label><input class="input" id="length_cm" name="length_cm" inputmode="decimal" value="{{ form.length_cm or '' }}"></div>
+      <div class="field"><label class="label" for="width_cm">Largura (cm)</label><input class="input" id="width_cm" name="width_cm" inputmode="decimal" value="{{ form.width_cm or '' }}"></div>
+      <div class="field"><label class="label" for="height_cm">Altura (cm)</label><input class="input" id="height_cm" name="height_cm" inputmode="decimal" value="{{ form.height_cm or '' }}"></div>
+      <div class="field"><label class="label" for="weight_g">Peso (g)</label><input class="input" id="weight_g" name="weight_g" type="number" min="1" inputmode="numeric" value="{{ form.weight_g or '' }}"></div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>Visibilidade</h2>
+    <div class="choice-grid">
+      <label class="choice">
+        <input type="radio" name="status" value="published" {{ "checked" if form.status != "draft" }}>
+        <span><strong>Publicar na vitrine</strong><span>Aparece para todas as clientes.</span></span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="status" value="draft" {{ "checked" if form.status == "draft" }}>
+        <span><strong>Salvar como rascunho</strong><span>Só você vê. Publique quando quiser.</span></span>
+      </label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn" href="{{ url_for('painel.products') }}">Cancelar</a>
+    <button class="btn btn-primary" type="submit">{{ "Salvar alterações" if product else "Salvar produto" }}</button>
+  </div>
+</form>
+{% endblock %}

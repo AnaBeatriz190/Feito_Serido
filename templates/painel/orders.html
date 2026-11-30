@@ -1,0 +1,94 @@
+{% extends "painel/_layout.html" %}
+{% from "macros.html" import thumb, status_badge, csrf, empty %}
+
+{% block title %}Pedidos · Painel · {{ site_name }}{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <div><h1>Pedidos recebidos</h1><p>Confirme os pedidos, combine com a cliente pelo WhatsApp e atualize cada etapa.</p></div>
+</div>
+
+<nav class="tabs" aria-label="Filtrar por status">
+  <a href="{{ url_for('painel.orders') }}" {% if not status and not code %}aria-current="page"{% endif %}>Todos</a>
+  {% for value in ["pending", "confirmed", "shipped", "delivered", "cancelled"] %}
+    <a href="{{ url_for('painel.orders', status=value) }}" {% if status == value %}aria-current="page"{% endif %}>{{ status_label(value) }}</a>
+  {% endfor %}
+</nav>
+
+{% if code %}
+  <div class="row-between" style="margin-bottom: 16px">
+    <span class="small">Mostrando o pedido <strong class="order-code">#{{ code }}</strong></span>
+    <a class="link-plain small" href="{{ url_for('painel.orders') }}">Ver todos os pedidos</a>
+  </div>
+{% endif %}
+
+{% for group in groups %}
+  {% set order = group.order %}
+  {% set wa = whatsapp_link(order.customer_phone, "Olá, " ~ order.customer_name.split(" ")[0] ~ "! Aqui é da loja " ~ (current_user.store_name or current_user.full_name) ~ " no Feito no Seridó. Recebi seu pedido " ~ order.code ~ ".") %}
+  <article class="order-card {{ 'needs-action' if group.needs_action }}">
+    <div class="order-card-head">
+      <div>
+        <strong class="order-code">#{{ order.code }}</strong>
+        <span class="muted small"> · {{ order.created_at|datetime }}</span>
+      </div>
+      <div class="row">
+        {% if group.needs_action %}<span class="badge badge-warning">Aguardando você</span>{% else %}{{ status_badge(group.status) }}{% endif %}
+        <strong>{{ group.total|brl }}</strong>
+      </div>
+    </div>
+    <div class="order-card-body">
+      <div class="order-card-items">
+        {% for item in group["items"] %}
+          <div class="line-item">
+            {{ thumb(item.product_name, item.product_image, item.product_name) }}
+            <div class="line-info">
+              <h3>{{ item.product_name }}</h3>
+              <span class="muted">{{ item.quantity }} × {{ item.unit_price|brl }}{% if item.made_to_order %} · Sob encomenda{% endif %}</span>
+              <div class="row" style="margin-top: 8px; gap: 6px">
+                {{ status_badge(item.status) }}
+                {% for next_value, label in next_status.get(item.status, []) %}
+                  <form action="{{ url_for('painel.order_item_status', item_id=item.id) }}" method="post" {% if next_value == "cancelled" %}data-confirm="Cancelar este item? O estoque será devolvido."{% endif %}>
+                    {{ csrf() }}
+                    <input type="hidden" name="status" value="{{ next_value }}">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button class="btn btn-sm {{ 'btn-success' if next_value == 'confirmed' else ('btn-danger' if next_value == 'cancelled' else '') }}" type="submit">{{ label }}</button>
+                  </form>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="line-price">{{ item.line_total|brl }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <aside class="order-card-side">
+        <h4>Cliente</h4>
+        <p><strong>{{ order.customer_name }}</strong><br>{{ order.customer_phone }}{% if order.customer_email %}<br><span class="muted">{{ order.customer_email }}</span>{% endif %}</p>
+        <h4>Entrega</h4>
+        <p>{{ DELIVERY_METHODS[order.delivery_method] }}
+          {% if order.delivery_method == "delivery" %}<br>{{ order.address_street }}, {{ order.address_number }}{% if order.address_complement %} – {{ order.address_complement }}{% endif %}<br>{{ order.address_district }} · {{ order.address_city }}/{{ order.address_state }}{% if order.address_zip %}<br>CEP {{ order.address_zip }}{% endif %}{% endif %}</p>
+        <h4>Pagamento</h4>
+        <p>{{ PAYMENT_METHODS[order.payment_method] }}</p>
+        {% if order.notes %}<h4>Observações</h4><p>{{ order.notes }}</p>{% endif %}
+        {% if wa %}<a class="btn btn-whatsapp btn-sm btn-block" href="{{ wa }}" target="_blank" rel="noopener">{{ icon("message", "icon-sm") }} Falar com a cliente</a>{% endif %}
+      </aside>
+    </div>
+    {% set pending_count = group["items"]|selectattr("status", "equalto", "pending")|list|length %}
+    {% if pending_count > 1 %}
+      <div class="order-card-foot">
+        <form action="{{ url_for('painel.order_status_all', order_id=order.id) }}" method="post">
+          {{ csrf() }}
+          <input type="hidden" name="status" value="confirmed">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="btn btn-success btn-sm" type="submit">{{ icon("check", "icon-sm") }} Confirmar todos os itens</button>
+        </form>
+      </div>
+    {% endif %}
+  </article>
+{% else %}
+  {% if status or code %}
+    {{ empty("receipt", "Nenhum pedido encontrado", "Não há pedidos com este filtro.", url_for('painel.orders'), "Ver todos") }}
+  {% else %}
+    {{ empty("receipt", "Nenhum pedido ainda", "Quando uma cliente comprar suas peças, o pedido aparece aqui com os dados de contato e entrega.") }}
+  {% endif %}
+{% endfor %}
+{% endblock %}

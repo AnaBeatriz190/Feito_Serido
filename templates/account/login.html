@@ -1,0 +1,26 @@
+{% extends "account/_auth_layout.html" %}
+{% from "macros.html" import csrf, password_input %}
+
+{% block title %}Entrar · {{ site_name }}{% endblock %}
+
+{% block auth %}
+<h1>Entrar</h1>
+<p>Bom ver você por aqui. Entre para continuar.</p>
+<form method="post" class="stack">
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="field">
+    <label class="label" for="email">E-mail</label>
+    <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required autofocus>
+  </div>
+  <div class="field">
+    <div class="row-between">
+      <label class="label" for="password">Senha</label>
+      <a class="small link" href="{{ url_for('account.forgot_password') }}">Esqueci minha senha</a>
+    </div>
+    {{ password_input("password", "password") }}
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button>
+</form>
+<p class="auth-foot">Ainda não tem conta? <a class="link" href="{{ url_for('account.register', next=next or None) }}">Cadastre-se grátis</a></p>
+{% endblock %}

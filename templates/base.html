@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }} · {{ site_tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}Vitrine virtual de artesanato de Picuí e do Seridó paraibano. Compre peças únicas direto das artesãs e artesãos da região.{% endblock %}">
+  <meta name="theme-color" content="#a0401a">
+  <script>document.documentElement.classList.add("js")</script>
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  {% block og_image %}{% endblock %}
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  {% from "macros.html" import brand_mark %}
+
+  <div class="topbar">
+    <div class="container">
+      {{ icon("hand-heart", "icon-sm") }}
+      <span>Artesanato autêntico de Picuí e do Seridó · Compre direto de quem faz</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-main">
+      <button class="header-action menu-toggle" type="button" data-toggle="main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Abrir menu">
+        {{ icon("menu") }}
+      </button>
+
+      <a class="brand" href="{{ url_for('public.home') }}" aria-label="{{ site_name }}, página inicial">
+        {{ brand_mark() }}
+        <span class="brand-name">Feito no Seridó<small>Picuí · Paraíba</small></span>
+      </a>
+
+      <form class="header-search" action="{{ url_for('public.catalog_page') }}" method="get" role="search">
+        {{ icon("search") }}
+        <label class="sr-only" for="busca">Buscar produtos</label>
+        <input class="input" id="busca" type="search" name="q" value="{{ request.args.get('q', '') if request.endpoint == 'public.catalog_page' else '' }}" placeholder="Buscar rendas, cerâmica, redes…" autocomplete="off">
+      </form>
+
+      <nav class="header-actions" aria-label="Sua conta">
+        {% if current_user %}
+          <a class="header-action hide-mobile" href="{{ url_for('account.favorites') }}" aria-label="Favoritos">
+            {{ icon("heart") }}<span class="label">Favoritos</span>
+          </a>
+          <details class="dropdown">
+            <summary class="header-action" aria-label="Menu da conta">
+              {{ icon("user") }}<span class="label">{{ current_user.first_name or "Conta" }}</span>
+            </summary>
+            <div class="dropdown-menu">
+              <div class="menu-head">
+                <strong>{{ current_user.full_name or current_user.first_name }}</strong>
+                <span>{{ current_user.email }}</span>
+              </div>
+              {% if current_user.is_artisan %}
+                <a href="{{ url_for('painel.dashboard') }}">{{ icon("dashboard") }} Painel da loja</a>
+                <a href="{{ url_for('painel.orders') }}">{{ icon("receipt") }} Pedidos recebidos</a>
+                <hr>
+              {% endif %}
+              <a href="{{ url_for('account.orders') }}">{{ icon("package") }} Minhas compras</a>
+              <a href="{{ url_for('account.favorites') }}">{{ icon("heart") }} Favoritos</a>
+              <a href="{{ url_for('account.profile') }}">{{ icon("settings") }} Meus dados</a>
+              <hr>
+              <form action="{{ url_for('account.logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">{{ icon("log-out") }} Sair</button>
+              </form>
+            </div>
+          </details>
+        {% else %}
+          <a class="header-action" href="{{ url_for('account.login', next=request.full_path.rstrip('?') if request.endpoint not in ('account.login', 'account.register') else None) }}">
+            {{ icon("user") }}<span class="label">Entrar</span>
+          </a>
+        {% endif %}
+        <a class="header-action" href="{{ url_for('shop.cart_page') }}" aria-label="Carrinho, {{ cart_count }} {{ 'item' if cart_count == 1 else 'itens' }}">
+          {{ icon("bag") }}<span class="label">Carrinho</span>
+          <span class="count" data-cart-count data-count="{{ cart_count }}">{{ cart_count }}</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="container">
+      <form class="header-search mobile" action="{{ url_for('public.catalog_page') }}" method="get" role="search">
+        {{ icon("search") }}
+        <label class="sr-only" for="busca-mobile">Buscar produtos</label>
+        <input class="input" id="busca-mobile" type="search" name="q" placeholder="Buscar produtos artesanais…">
+      </form>
+    </div>
+
+    {% set nav = [
+      ("public.home", "Início"),
+      ("public.catalog_page", "Produtos"),
+      ("public.artisans_page", "Artesãs e artesãos"),
+      ("public.how_it_works", "Como funciona"),
+      ("public.about", "Sobre"),
+    ] %}
+    <nav class="main-nav" id="main-nav" aria-label="Principal">
+      <div class="container">
+        {% for endpoint, label in nav %}
+          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint and not request.args.get('categoria') %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+        {% for slug, label in [("ceramica", "Cerâmica"), ("rendas-bordados", "Rendas"), ("tecelagem", "Redes e tecelagem"), ("doces-sabores", "Sabores")] %}
+          <a href="{{ url_for('public.catalog_page', categoria=slug) }}" {% if request.args.get('categoria') == slug %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+        {% if current_user and current_user.is_artisan %}
+          <a class="nav-cta" href="{{ url_for('painel.dashboard') }}">{{ icon("store", "icon-sm") }} Minha loja</a>
+        {% else %}
+          <a class="nav-cta" href="{{ url_for('account.register', perfil='artesa') if not current_user else url_for('account.profile') }}">{{ icon("store", "icon-sm") }} Venda conosco</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      {% for category, message in messages %}
+        {% set cat = category if category in ("success", "error", "info") else "info" %}
+        <div class="flash flash-{{ cat }}">
+          {{ icon({"success": "check-circle", "error": "alert-circle"}.get(cat, "info")) }}
+          <p>{{ message }}</p>
+          <button type="button" aria-label="Fechar aviso">{{ icon("x", "icon-sm") }}</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endwith %}
+
+  <main id="conteudo">
+    {% block main %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="{{ url_for('public.home') }}">
+            {{ brand_mark() }}
+            <span class="brand-name">Feito no Seridó<small>Picuí · Paraíba</small></span>
+          </a>
+          <p>Uma vitrine para valorizar quem transforma barro, linha, couro e sabor em arte. Cada compra fortalece a economia criativa do Seridó paraibano.</p>
+        </div>
+        <div>
+          <h4>Comprar</h4>
+          <ul>
+            <li><a href="{{ url_for('public.catalog_page') }}">Todos os produtos</a></li>
+            <li><a href="{{ url_for('public.catalog_page', categoria='ceramica') }}">Cerâmica</a></li>
+            <li><a href="{{ url_for('public.catalog_page', categoria='rendas-bordados') }}">Rendas e bordados</a></li>
+            <li><a href="{{ url_for('public.catalog_page', categoria='doces-sabores') }}">Doces e sabores</a></li>
+            <li><a href="{{ url_for('public.artisans_page') }}">Artesãs e artesãos</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Para artesãs</h4>
+          <ul>
+            <li><a href="{{ url_for('account.register', perfil='artesa') }}">Abrir minha loja</a></li>
+            <li><a href="{{ url_for('painel.dashboard') }}">Painel da loja</a></li>
+            <li><a href="{{ url_for('public.how_it_works') }}#vender">Como vender</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Institucional</h4>
+          <ul>
+            <li><a href="{{ url_for('public.about') }}">Sobre o projeto</a></li>
+            <li><a href="{{ url_for('public.how_it_works') }}">Como funciona</a></li>
+            {% if contact_whatsapp %}<li><a href="{{ contact_whatsapp }}" target="_blank" rel="noopener">Fale conosco</a></li>{% endif %}
+            {% if contact_email %}<li><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>{% endif %}
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© {{ current_year }} Feito no Seridó · Picuí, Paraíba</span>
+        <span>Projeto acadêmico de Desenvolvimento e Execução de Projeto de Software</span>
+      </div>
+    </div>
+  </footer>
+
+  {# Ícones usados pelos avisos criados via JavaScript #}
+  <template id="icon-tpl-check-circle">{{ icon("check-circle") }}</template>
+  <template id="icon-tpl-alert-circle">{{ icon("alert-circle") }}</template>
+  <template id="icon-tpl-info">{{ icon("info") }}</template>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

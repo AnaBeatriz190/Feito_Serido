@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Página não encontrada · {{ site_name }}{% endblock %}
+{% block main %}
+<div class="container error-page">
+  <div class="code">404</div>
+  <h1>Não encontramos esta página</h1>
+  <p class="muted">O endereço pode ter mudado, ou o produto saiu da vitrine.</p>
+  <div class="row" style="justify-content: center; margin-top: 24px">
+    <a class="btn btn-primary" href="{{ url_for('public.catalog_page') }}">Ver produtos</a>
+    <a class="btn" href="{{ url_for('public.home') }}">Página inicial</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Algo deu errado · {{ site_name }}{% endblock %}
+{% block main %}
+<div class="container error-page">
+  <div class="code">Ops!</div>
+  <h1>Algo deu errado do nosso lado</h1>
+  <p class="muted">Tente novamente em instantes. Se o problema continuar, fale com a gente.</p>
+  <div class="row" style="justify-content: center; margin-top: 24px">
+    <a class="btn btn-primary" href="{{ url_for('public.home') }}">Voltar ao início</a>
+  </div>
+</div>
+{% endblock %}

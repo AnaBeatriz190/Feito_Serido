@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block main %}
+<div class="auth-wrap">
+  <aside class="auth-aside">
+    {% block aside %}
+    <span class="eyebrow" style="color:#f4c27c">Feito no Seridó</span>
+    <h2>Arte de Picuí, direto de quem faz</h2>
+    <p>Crie sua conta para comprar peças únicas, salvar favoritos e acompanhar seus pedidos. Se você é artesã ou artesão, abra sua loja e alcance novas clientes.</p>
+    <ul>
+      <li>{{ icon("check-circle") }} Pedidos acompanhados do início ao fim</li>
+      <li>{{ icon("check-circle") }} Contato direto com a artesã pelo WhatsApp</li>
+      <li>{{ icon("check-circle") }} Seus dados protegidos</li>
+    </ul>
+    {% endblock %}
+  </aside>
+  <div class="auth-main">
+    <div class="auth-box">
+      {% block auth %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}
