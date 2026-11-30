@@ -53,6 +53,16 @@ python scripts/seed_demo.py --remover    # remove tudo que foi criado pelo scrip
 
 As contas de demonstração usam e-mails `@demo.feitonoserido.local`; a senha é exibida ao final do script.
 
+### 5. Testes automatizados
+
+```bash
+pip install -r tests/requirements.txt
+pytest                                   # roda todos os testes
+pytest --cov=core --cov=routes --cov=app # com relatório de cobertura
+```
+
+Os testes não acessam o Supabase real: o `tests/conftest.py` bloqueia qualquer conexão e usa dados simulados.
+
 ### Estrutura de pastas
 
 ```text
@@ -63,7 +73,8 @@ routes/             # rotas: public (vitrine), shop (carrinho/checkout), account
 templates/          # páginas Jinja (base.html + macros.html + uma pasta por área)
 static/             # css/app.css (design system), js/app.js (interações), img/
 supabase/schema.sql # banco de dados completo com RLS
-scripts/seed_demo.py
+scripts/            # cadastro de produtores (cadastrar_produtores.py) e dados de demonstração
+tests/              # testes automatizados (pytest)
 ```
 
 ---

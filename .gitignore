@@ -13,3 +13,7 @@ __pycache__/
 # Sistema / editores
 .DS_Store
 Thumbs.db
+
+# Testes
+.coverage
+htmlcov/

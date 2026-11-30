@@ -26,7 +26,9 @@ def brl(value) -> str:
 
 
 def parse_price(value) -> Decimal | None:
-    """Aceita "1.234,56", "1234,56", "1234.56" e "R$ 12,00"."""
+    """Aceita "1.234,56", "1234,56", "1234.56" e "R$ 12,00". Valores negativos são inválidos."""
+    if "-" in str(value or ""):
+        return None
     text = re.sub(r"[^\d,.]", "", str(value or ""))
     if not text:
         return None
