@@ -1,0 +1,86 @@
+{% extends "account/_auth_layout.html" %}
+{% from "macros.html" import csrf, password_input, field_error, field_attrs %}
+
+{% block title %}Criar conta · {{ site_name }}{% endblock %}
+
+{% block auth %}
+<h1>Criar conta</h1>
+<p>Leva menos de um minuto.</p>
+<form method="post" novalidate>
+  {{ csrf() }}
+  <fieldset style="border: 0; padding: 0; margin: 0 0 20px">
+    <legend class="label" style="margin-bottom: 8px">Como você vai usar o Feito no Seridó?</legend>
+    <div class="choice-grid" style="grid-template-columns: 1fr 1fr">
+      <label class="choice">
+        <input type="radio" name="role" value="buyer" {{ "checked" if form.role != "artisan" }}>
+        <span><strong>Quero comprar</strong><span>Peças e sabores da região</span></span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="role" value="artisan" {{ "checked" if form.role == "artisan" }}>
+        <span><strong>Quero vender</strong><span>Sou artesã ou artesão</span></span>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="field {{ 'has-error' if errors.full_name }}">
+    <label class="label" for="full_name">Nome completo</label>
+    <input class="input" id="full_name" name="full_name" value="{{ form.full_name }}" autocomplete="name" required {{ field_attrs(errors, 'full_name') }}>
+    {{ field_error(errors, 'full_name') }}
+  </div>
+  <div class="field {{ 'has-error' if errors.email }}">
+    <label class="label" for="email">E-mail</label>
+    <input class="input" id="email" name="email" type="email" value="{{ form.email }}" autocomplete="email" required {{ field_attrs(errors, 'email') }}>
+    {{ field_error(errors, 'email') }}
+  </div>
+  <div class="field {{ 'has-error' if errors.phone }}">
+    <label class="label" for="phone">WhatsApp</label>
+    <input class="input" id="phone" name="phone" value="{{ form.phone }}" inputmode="tel" autocomplete="tel" data-mask="phone" placeholder="(83) 99999-9999" required {{ field_attrs(errors, 'phone') }}>
+    <span class="hint" data-show-when="role=artisan">Aparece na sua loja para as clientes falarem com você.</span>
+    {{ field_error(errors, 'phone') }}
+  </div>
+
+  <div data-show-when="role=artisan">
+    <div class="field {{ 'has-error' if errors.store_name }}" style="margin-top: 16px">
+      <label class="label" for="store_name">Nome da loja ou ateliê</label>
+      <input class="input" id="store_name" name="store_name" value="{{ form.store_name }}" placeholder="Ex.: Ateliê Dona Zefinha" {{ field_attrs(errors, 'store_name') }}>
+      {{ field_error(errors, 'store_name') }}
+    </div>
+    <div class="field-row">
+      <div class="field {{ 'has-error' if errors.city }}">
+        <label class="label" for="city">Cidade</label>
+        <input class="input" id="city" name="city" value="{{ form.city }}" list="cidades" {{ field_attrs(errors, 'city') }}>
+        <datalist id="cidades">
+          {% for c in ["Picuí", "Nova Floresta", "Cuité", "Frei Martinho", "Nova Palmeira", "Baraúna", "Pedra Lavrada", "Barra de Santa Rosa"] %}<option value="{{ c }}">{% endfor %}
+        </datalist>
+        {{ field_error(errors, 'city') }}
+      </div>
+      <div class="field">
+        <label class="label" for="craft">O que você faz? <span class="optional">(opcional)</span></label>
+        <input class="input" id="craft" name="craft" value="{{ form.craft }}" placeholder="Ex.: Cerâmica, renda, doces">
+      </div>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field {{ 'has-error' if errors.password }}">
+      <label class="label" for="password">Senha</label>
+      {{ password_input("password", "password", "new-password", "Mínimo 8 caracteres", 8, errors) }}
+      {{ field_error(errors, 'password') }}
+    </div>
+    <div class="field {{ 'has-error' if errors.password_confirm }}">
+      <label class="label" for="password_confirm">Confirmar senha</label>
+      {{ password_input("password_confirm", "password_confirm", "new-password", "", 8, errors) }}
+      {{ field_error(errors, 'password_confirm') }}
+    </div>
+  </div>
+
+  <div class="field {{ 'has-error' if errors.terms }}" style="margin-top: 18px">
+    <label class="check"><input type="checkbox" name="terms" {{ "checked" if form.terms }} required>
+      <span>Concordo que meus dados de contato sejam usados para os pedidos feitos ou recebidos na plataforma, conforme a LGPD.</span></label>
+    {{ field_error(errors, 'terms') }}
+  </div>
+
+  <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top: 20px">Criar conta</button>
+</form>
+<p class="auth-foot">Já tem conta? <a class="link" href="{{ url_for('account.login') }}">Entrar</a></p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% set account_nav = [
+  ("account.orders", "Minhas compras", "package"),
+  ("account.favorites", "Favoritos", "heart"),
+  ("account.profile", "Meus dados", "settings"),
+] %}
+<nav class="tabs" aria-label="Minha conta">
+  {% for endpoint, label, icon_name in account_nav %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  {% if current_user.is_artisan %}<a href="{{ url_for('painel.dashboard') }}">Painel da loja →</a>{% endif %}
+</nav>

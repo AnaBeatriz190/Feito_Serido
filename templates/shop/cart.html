@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "macros.html" import thumb, csrf, empty %}
+
+{% block title %}Carrinho · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head">
+    <h1>Seu carrinho</h1>
+    {% if cart.lines %}<p>{{ cart.count }} {{ "item" if cart.count == 1 else "itens" }} de {{ cart.groups|length }} {{ "loja" if cart.groups|length == 1 else "lojas" }}</p>{% endif %}
+  </div>
+
+  {% if not cart.lines %}
+    <div style="margin-top: 24px">
+      {{ empty("bag", "Seu carrinho está vazio", "Explore o catálogo e encontre peças feitas à mão no Seridó.", url_for('public.catalog_page'), "Explorar produtos") }}
+    </div>
+  {% else %}
+    <div class="cart-layout" style="margin-top: 24px">
+      <div>
+        {% for group in cart.groups %}
+          {% set artisan = group.artisan %}
+          <section class="seller-group" aria-label="Itens de {{ artisan.store_name or artisan.full_name }}">
+            <div class="seller-head">
+              <strong>{{ icon("store", "icon-sm") }} <a href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">{{ artisan.store_name or artisan.full_name }}</a></strong>
+              <span class="muted">{% if artisan.city %}{{ artisan.city }} · {% endif %}Subtotal {{ group.subtotal|brl }}</span>
+            </div>
+            {% for line in group.lines %}
+              {% set p = line.product %}
+              <article class="line-item">
+                <a href="{{ url_for('public.product_page', slug=p.slug) }}">{{ thumb(p.name, p.images[0] if p.images else None, p.id) }}</a>
+                <div class="line-info">
+                  <h3><a href="{{ url_for('public.product_page', slug=p.slug) }}">{{ p.name }}</a></h3>
+                  <span class="muted">{{ p.price|brl }} cada
+                    {% if p.made_to_order %} · Sob encomenda ({{ p.production_days }} dias){% elif p.stock <= 2 %} · Restam {{ p.stock }}{% endif %}</span>
+                  <div class="line-actions">
+                    <form action="{{ url_for('shop.cart_update') }}" method="post">
+                      {{ csrf() }}
+                      <input type="hidden" name="product_id" value="{{ p.id }}">
+                      <div class="qty qty-sm">
+                        <button type="button" data-step="-1" aria-label="Diminuir">{{ icon("minus", "icon-sm") }}</button>
+                        <label class="sr-only" for="qty-{{ p.id }}">Quantidade de {{ p.name }}</label>
+                        <input id="qty-{{ p.id }}" name="quantity" type="number" min="1" max="{{ 99 if p.made_to_order else [p.stock, 99]|min }}" value="{{ line.quantity }}" data-autosubmit inputmode="numeric">
+                        <button type="button" data-step="1" aria-label="Aumentar">{{ icon("plus", "icon-sm") }}</button>
+                      </div>
+                      <noscript><button class="btn btn-sm" type="submit">Atualizar</button></noscript>
+                    </form>
+                    <form action="{{ url_for('shop.cart_remove') }}" method="post">
+                      {{ csrf() }}
+                      <input type="hidden" name="product_id" value="{{ p.id }}">
+                      <button class="remove-btn" type="submit">{{ icon("trash", "icon-sm") }} Remover</button>
+                    </form>
+                  </div>
+                </div>
+                <div class="line-price">{{ line.line_total|brl }}{% if line.quantity > 1 %}<small>{{ line.quantity }} × {{ p.price|brl }}</small>{% endif %}</div>
+              </article>
+            {% endfor %}
+          </section>
+        {% endfor %}
+        <a class="link-plain" href="{{ url_for('public.catalog_page') }}" style="margin-top: 20px">{{ icon("arrow-left", "icon-sm") }} Continuar comprando</a>
+      </div>
+
+      <aside class="summary card">
+        <h2 style="font-size: 1.25rem">Resumo</h2>
+        <dl class="summary-lines">
+          <div><dt>Produtos ({{ cart.count }})</dt><dd>{{ cart.subtotal|brl }}</dd></div>
+          <div><dt>Entrega</dt><dd class="muted" style="font-weight:500">A combinar</dd></div>
+        </dl>
+        <div class="summary-total"><span>Total</span><strong>{{ cart.subtotal|brl }}</strong></div>
+        <a class="btn btn-primary btn-lg btn-block" href="{{ url_for('shop.checkout') }}" style="margin-top: 18px">Finalizar pedido {{ icon("arrow-right") }}</a>
+        <ul class="perks">
+          <li>{{ icon("wallet") }} <span>Sem pagamento online: você acerta direto com cada artesã.</span></li>
+          <li>{{ icon("truck") }} <span>Retirada gratuita ou entrega combinada pelo WhatsApp.</span></li>
+        </ul>
+      </aside>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

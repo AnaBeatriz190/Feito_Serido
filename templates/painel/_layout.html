@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar %}
+
+{% block main %}
+{% set panel_nav = [
+  ("painel.dashboard", "Visão geral", "dashboard"),
+  ("painel.products", "Produtos", "package"),
+  ("painel.orders", "Pedidos", "receipt"),
+  ("painel.store", "Minha loja", "store"),
+] %}
+<div class="container panel-layout">
+  <nav class="panel-nav" aria-label="Painel da loja">
+    <div class="store-id">
+      {{ avatar(current_user.store_name or current_user.full_name) }}
+      <div><strong>{{ current_user.store_name or current_user.full_name }}</strong><span>Painel da loja</span></div>
+    </div>
+    {% for endpoint, label, icon_name in panel_nav %}
+      <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == 'painel.products' and request.endpoint in ('painel.product_new', 'painel.product_edit')) %}aria-current="page"{% endif %}>
+        {{ icon(icon_name) }} {{ label }}
+      </a>
+    {% endfor %}
+    {% if current_user.slug %}
+      <a href="{{ url_for('public.artisan_page', slug=current_user.slug) }}">{{ icon("external") }} Ver minha vitrine</a>
+    {% endif %}
+  </nav>
+  <div>{% block panel %}{% endblock %}</div>
+</div>
+{% endblock %}

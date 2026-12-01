@@ -1,0 +1,72 @@
+{% extends "painel/_layout.html" %}
+{% from "macros.html" import thumb, status_badge, csrf, empty %}
+
+{% block title %}Produtos · Painel · {{ site_name }}{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <div><h1>Produtos</h1><p>Cadastre, edite e controle o estoque das suas peças.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('painel.product_new') }}">{{ icon("plus") }} Novo produto</a>
+</div>
+
+<nav class="tabs" aria-label="Filtrar por status">
+  {% for value, label in [(None, "Todos"), ("published", "Publicados"), ("draft", "Rascunhos"), ("archived", "Pausados")] %}
+    <a href="{{ url_for('painel.products', status=value) }}" {% if status == value %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if products %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Produto</th><th>Preço</th><th>Estoque</th><th class="hide-sm">Status</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>
+              <div class="prod-cell">
+                {{ thumb(p.name, p.images[0] if p.images else None, p.id) }}
+                <div><strong>{{ p.name }}</strong><span class="muted xsmall">{{ p.category.name if p.category else "Sem categoria" }} · atualizado {{ p.updated_at|date }}</span></div>
+              </div>
+            </td>
+            <td class="nowrap">{{ p.price|brl }}</td>
+            <td class="nowrap">
+              {% if p.made_to_order %}<span class="badge badge-brand plain">Sob encomenda</span>
+              {% elif p.stock == 0 %}<span class="error-text">Esgotado</span>
+              {% elif p.stock <= low_stock %}<span style="color: var(--warning); font-weight: 600">{{ p.stock }}</span>
+              {% else %}{{ p.stock }}{% endif %}
+            </td>
+            <td class="hide-sm">{{ status_badge(p.status, PRODUCT_STATUS) }}</td>
+            <td>
+              <div class="table-actions">
+                <a class="btn btn-ghost btn-sm btn-icon" href="{{ url_for('public.product_page', slug=p.slug) }}" title="Ver na vitrine" aria-label="Ver {{ p.name }}">{{ icon("eye", "icon-sm") }}</a>
+                <a class="btn btn-sm" href="{{ url_for('painel.product_edit', product_id=p.id) }}">{{ icon("pencil", "icon-sm") }} Editar</a>
+                <form action="{{ url_for('painel.product_status', product_id=p.id) }}" method="post">
+                  {{ csrf() }}
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  {% if p.status == "published" %}
+                    <input type="hidden" name="status" value="archived">
+                    <button class="btn btn-ghost btn-sm btn-icon" type="submit" title="Pausar (tirar da vitrine)" aria-label="Pausar {{ p.name }}">{{ icon("pause", "icon-sm") }}</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="published">
+                    <button class="btn btn-ghost btn-sm btn-icon" type="submit" title="Publicar na vitrine" aria-label="Publicar {{ p.name }}">{{ icon("play", "icon-sm") }}</button>
+                  {% endif %}
+                </form>
+                <form action="{{ url_for('painel.product_delete', product_id=p.id) }}" method="post" data-confirm="Excluir “{{ p.name }}”? Esta ação não pode ser desfeita. Pedidos antigos continuam registrados.">
+                  {{ csrf() }}
+                  <button class="btn btn-danger btn-sm btn-icon" type="submit" title="Excluir" aria-label="Excluir {{ p.name }}">{{ icon("trash", "icon-sm") }}</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif status %}
+  {{ empty("package", "Nenhum produto com este status", "", url_for('painel.products'), "Ver todos") }}
+{% else %}
+  {{ empty("package", "Você ainda não cadastrou produtos", "Cadastre sua primeira peça com fotos, preço e estoque. Ela aparece na vitrine na hora.", url_for('painel.product_new'), "Cadastrar produto") }}
+{% endif %}
+{% endblock %}

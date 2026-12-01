@@ -1,0 +1,11 @@
+{% extends "account/_auth_layout.html" %}
+
+{% block title %}Confirme seu e-mail · {{ site_name }}{% endblock %}
+
+{% block auth %}
+<div class="empty-icon" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);margin-bottom:20px">{{ icon("check-circle", "icon-lg") }}</div>
+<h1>Confirme seu e-mail</h1>
+<p>Enviamos um link de confirmação para <strong>{{ email }}</strong>. Abra o e-mail <strong>neste mesmo navegador</strong> e clique no link para ativar sua conta.</p>
+<div class="notice"><p>Não chegou? Verifique a caixa de spam ou promoções. O envio pode levar alguns minutos.</p></div>
+<p class="auth-foot"><a class="link" href="{{ url_for('account.login') }}">Voltar para o login</a></p>
+{% endblock %}

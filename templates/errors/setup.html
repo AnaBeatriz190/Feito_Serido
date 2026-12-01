@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuração pendente · Feito no Seridó</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  {# Página autônoma: não depende do banco nem da sessão #}
+  <main class="container container-narrow error-page" style="text-align: left">
+    <span class="eyebrow">Configuração pendente</span>
+    {% if reason == "env" %}
+      <h1>Conecte o Supabase</h1>
+      <p>O servidor não encontrou as credenciais do Supabase. Crie o arquivo <code>.env</code> na raiz do projeto (copie de <code>.env.example</code>) com:</p>
+      <pre class="code-block">SUPABASE_URL=https://SEU-PROJETO.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+FLASK_SECRET_KEY=uma-frase-longa-e-aleatoria</pre>
+      <p>Depois, reinicie o servidor (<code>python app.py</code>).</p>
+    {% else %}
+      <h1>Crie as tabelas do banco de dados</h1>
+      <p>O Supabase está conectado, mas as tabelas da loja ainda não existem. Para criá-las:</p>
+      <ol class="stack-sm">
+        <li>Abra o painel do Supabase e entre no seu projeto.</li>
+        <li>No menu lateral, clique em <strong>SQL Editor</strong> → <strong>New query</strong>.</li>
+        <li>Cole todo o conteúdo do arquivo <code>supabase/schema.sql</code> deste projeto e clique em <strong>Run</strong>.</li>
+        <li>Recarregue esta página.</li>
+      </ol>
+      <p class="muted small">Opcional: rode <code>python scripts/seed_demo.py</code> para criar lojas e produtos de demonstração.</p>
+    {% endif %}
+    {% if detail and config.DEBUG %}<p class="muted small">Detalhe técnico: {{ detail }}</p>{% endif %}
+  </main>
+</body>
+</html>

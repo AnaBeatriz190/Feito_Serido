@@ -1,0 +1,159 @@
+{# ---------------------------------------------------------------- identidade #}
+
+{% macro brand_mark() -%}
+<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+  <rect width="40" height="40" rx="11" fill="#a0401a"/>
+  <circle cx="20" cy="17" r="6.5" fill="#f4c27c"/>
+  <path d="M5 30.5c4.5-4.6 9.2-5.6 14.6-3 5.6 2.7 10.3 2.3 15.4-1.6V29a11 11 0 0 1-11 11h-8A11 11 0 0 1 5 30.5Z" fill="#f6e4d4"/>
+  <path d="M3.5 26.5c3.6-2.9 7.3-3.6 11-2.1" stroke="#f6e4d4" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".55"/>
+</svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- imagens #}
+
+{% macro placeholder(name, seed="") -%}
+{% set tone = ((seed or name or "x")|string)[:1]|lower %}
+{% set tones = {"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":0,"7":1,"8":2,"9":3,"a":4,"b":5,"c":0,"d":1,"e":2,"f":3} %}
+<div class="ph" data-tone="{{ tones.get(tone, (name|length) % 6) }}" role="img" aria-label="{{ name }} (sem foto)"><span>{{ name|initials }}</span></div>
+{%- endmacro %}
+
+{% macro product_image(product, loading="lazy") -%}
+{% if product.images %}
+  <img src="{{ product.images[0] }}" alt="{{ product.name }}" loading="{{ loading }}" decoding="async">
+{% else %}
+  {{ placeholder(product.name, product.id) }}
+{% endif %}
+{%- endmacro %}
+
+{% macro thumb(name, image=None, seed="") -%}
+<div class="line-thumb">
+  {% if image %}<img src="{{ image }}" alt="" loading="lazy">{% else %}{{ placeholder(name, seed) }}{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro avatar(name, url=None, size="") -%}
+<span class="avatar {{ size }}">
+  {% if url %}<img src="{{ url }}" alt="" loading="lazy">{% else %}{{ name|initials }}{% endif %}
+</span>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- produtos #}
+
+{% macro fav_button(product, active=False) -%}
+<form class="fav-form" action="{{ url_for('shop.favorite_toggle', product_id=product.id) }}" method="post" data-favorite="{{ product.id }}">
+  {{ csrf() }}
+  <button class="fav-btn {{ 'is-active' if active }}" type="submit" aria-pressed="{{ 'true' if active else 'false' }}" aria-label="{{ 'Remover dos favoritos' if active else 'Salvar nos favoritos' }}">
+    {{ icon("heart") }}
+  </button>
+</form>
+{%- endmacro %}
+
+{% macro product_card(product, favorites=None, show_add=True) -%}
+{% set artisan = product.artisan or {} %}
+{% set out = not product.made_to_order and product.stock <= 0 %}
+<article class="product-card">
+  <div class="product-media">
+    {{ product_image(product) }}
+    <div class="tags">
+      {% if out %}<span class="badge badge-out">Esgotado</span>
+      {% elif product.made_to_order %}<span class="badge badge-brand">Sob encomenda</span>
+      {% elif product.stock <= 2 %}<span class="badge badge-warning">Últimas unidades</span>{% endif %}
+    </div>
+    {{ fav_button(product, favorites and product.id in favorites) }}
+  </div>
+  <div class="product-body">
+    {% if product.category %}<span class="product-cat">{{ product.category.name }}</span>{% endif %}
+    <h3 class="product-name"><a href="{{ url_for('public.product_page', slug=product.slug) }}">{{ product.name }}</a></h3>
+    {% if artisan %}
+      <span class="product-artisan">por {{ artisan.store_name or artisan.full_name }}{% if artisan.city %} · {{ artisan.city }}{% endif %}</span>
+    {% endif %}
+    <div class="product-foot">
+      <span class="price">{{ product.price|brl }}</span>
+      {% if show_add and not out %}
+        <form action="{{ url_for('shop.cart_add') }}" method="post" data-add-to-cart>
+          {{ csrf() }}
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <button class="btn btn-soft btn-sm" type="submit" aria-label="Adicionar {{ product.name }} ao carrinho">
+            {{ icon("plus", "icon-sm") }}<span class="label">Carrinho</span>
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro product_grid(products, favorites=None, cols="") -%}
+<div class="product-grid {{ cols }}">
+  {% for product in products %}{{ product_card(product, favorites) }}{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro stars(value, size="") -%}
+{% set rounded = ((value or 0) + 0.5)|int %}
+<span class="stars" role="img" aria-label="{{ value or 0 }} de 5 estrelas">
+  {% for i in range(1, 6) %}{{ icon("star", ("star-on" if i <= rounded else "star-off") ~ " " ~ size) }}{% endfor %}
+</span>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- status #}
+
+{% macro status_badge(status, table=None) -%}
+{% set table = table or ORDER_STATUS %}
+<span class="badge badge-{{ status_tone(status, table) }}">{{ status_label(status, table) }}</span>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- navegação #}
+
+{% macro pagination(page, pages, endpoint) -%}
+{% if pages > 1 %}
+{% set args = request.args.to_dict() %}
+{% set _ = args.pop("pagina", None) %}
+{% set _ = args.update(kwargs) %}
+<nav class="pagination" aria-label="Paginação">
+  {% if page > 1 %}
+    <a href="{{ url_for(endpoint, pagina=page - 1, **args) }}" aria-label="Página anterior">{{ icon("chevron-left", "icon-sm") }}</a>
+  {% else %}<span class="is-disabled">{{ icon("chevron-left", "icon-sm") }}</span>{% endif %}
+  {% for p in range(1, pages + 1) %}
+    {% if p == 1 or p == pages or (p >= page - 2 and p <= page + 2) %}
+      {% if p == page %}<span class="is-current" aria-current="page">{{ p }}</span>
+      {% else %}<a href="{{ url_for(endpoint, pagina=p, **args) }}">{{ p }}</a>{% endif %}
+    {% elif p == page - 3 or p == page + 3 %}<span class="is-disabled">…</span>{% endif %}
+  {% endfor %}
+  {% if page < pages %}
+    <a href="{{ url_for(endpoint, pagina=page + 1, **args) }}" aria-label="Próxima página">{{ icon("chevron-right", "icon-sm") }}</a>
+  {% else %}<span class="is-disabled">{{ icon("chevron-right", "icon-sm") }}</span>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty(icon_name, title, text="", action_url=None, action_label=None) -%}
+<div class="empty">
+  <div class="empty-icon">{{ icon(icon_name, "icon-lg") }}</div>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+  {{ caller() if caller }}
+</div>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- formulários #}
+
+{% macro field_error(errors, name) -%}
+{% if errors and errors.get(name) %}<span class="error-text" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro field_attrs(errors, name) -%}
+{% if errors and errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+{%- endmacro %}
+
+{% macro password_input(name, id, autocomplete="current-password", placeholder="", minlength=None, errors=None) -%}
+<div class="password-field">
+  <input class="input" type="password" id="{{ id }}" name="{{ name }}" autocomplete="{{ autocomplete }}" required {% if minlength %}minlength="{{ minlength }}"{% endif %} placeholder="{{ placeholder }}" {{ field_attrs(errors, name) }}>
+  <button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false">{{ icon("eye") }}</button>
+</div>
+{%- endmacro %}

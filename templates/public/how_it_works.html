@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Como funciona · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}<span>Como funciona</span></nav>
+    <h1>Como funciona</h1>
+    <p>Um jeito simples e direto de comprar e vender artesanato do Seridó.</p>
+  </div>
+
+  <section class="section-tight" id="comprar">
+    <div class="section-head"><div><span class="eyebrow">Para quem compra</span><h2>Do carrinho até suas mãos</h2></div></div>
+    <div class="steps-grid">
+      <div><h3>Crie sua conta</h3><p>Cadastro rápido com e-mail e WhatsApp. É por ele que a artesã vai falar com você.</p></div>
+      <div><h3>Monte o carrinho</h3><p>Você pode levar peças de várias artesãs no mesmo pedido. Cada uma cuida da sua parte.</p></div>
+      <div><h3>Finalize o pedido</h3><p>Escolha retirada ou entrega e como prefere pagar. Nenhum valor é cobrado no site.</p></div>
+      <div><h3>Combine e receba</h3><p>A artesã confirma, combina o pagamento com você e atualiza o status até a entrega.</p></div>
+    </div>
+  </section>
+
+  <section class="section-tight" id="vender">
+    <div class="section-head"><div><span class="eyebrow">Para quem vende</span><h2>Sua loja pronta em minutos</h2></div></div>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="feature-icon">{{ icon("store") }}</div>
+        <h3>Abra sua loja</h3>
+        <p>Cadastre-se como artesã ou artesão, conte sua história e coloque uma foto de perfil.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">{{ icon("image") }}</div>
+        <h3>Cadastre suas peças</h3>
+        <p>Até 6 fotos por produto, preço, estoque ou prazo de produção para peças sob encomenda.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">{{ icon("receipt") }}</div>
+        <h3>Gerencie pedidos</h3>
+        <p>Veja os pedidos no painel, fale com a cliente pelo WhatsApp e marque cada etapa: confirmado, enviado, entregue.</p>
+      </div>
+    </div>
+    <div class="row" style="margin-top: 24px">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('account.register', perfil='artesa') }}">Abrir minha loja</a>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="card">
+      <h2>Perguntas frequentes</h2>
+      <dl class="stack">
+        <div><dt><strong>Como pago meu pedido?</strong></dt><dd class="muted" style="margin:4px 0 0">Depois do pedido, a artesã entra em contato pelo WhatsApp para combinar o pagamento por PIX, dinheiro ou cartão. O site não processa pagamentos.</dd></div>
+        <div><dt><strong>Quanto custa o frete?</strong></dt><dd class="muted" style="margin:4px 0 0">Você pode retirar com a artesã sem custo. Para entrega, o valor é combinado diretamente com ela, conforme a distância e o tamanho da peça.</dd></div>
+        <div><dt><strong>Posso cancelar?</strong></dt><dd class="muted" style="margin:4px 0 0">Sim, enquanto a artesã ainda não confirmou o pedido, em “Minhas compras”. Depois disso, fale com ela pelo WhatsApp.</dd></div>
+        <div><dt><strong>O que é “sob encomenda”?</strong></dt><dd class="muted" style="margin:4px 0 0">São peças feitas depois do pedido. O prazo de produção aparece na página do produto.</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}

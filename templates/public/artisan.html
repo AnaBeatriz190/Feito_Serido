@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, product_grid, pagination, empty %}
+
+{% block title %}{{ artisan.store_name or artisan.full_name }} · {{ site_name }}{% endblock %}
+{% block description %}{{ (artisan.bio or ((artisan.store_name or artisan.full_name) ~ ", " ~ (artisan.craft or "artesanato") ~ " de " ~ (artisan.city or "Picuí")))[:155] }}{% endblock %}
+
+{% block main %}
+{% set name = artisan.store_name or artisan.full_name %}
+<section class="store-hero">
+  <div class="container">
+    {{ avatar(name, artisan.avatar_url, "avatar-xl") }}
+    <div style="flex: 1; min-width: 260px">
+      <nav class="breadcrumb" aria-label="Você está em">
+        <a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}
+        <a href="{{ url_for('public.artisans_page') }}">Artesãs</a>{{ icon("chevron-right") }}<span>{{ name }}</span>
+      </nav>
+      <h1>{{ name }}</h1>
+      <div class="meta">
+        {% if artisan.craft %}<span>{{ icon("sparkles", "icon-sm") }} {{ artisan.craft }}</span>{% endif %}
+        {% if artisan.city %}<span>{{ icon("map-pin", "icon-sm") }} {{ artisan.city }} – PB</span>{% endif %}
+        <span>{{ icon("package", "icon-sm") }} {{ total }} {{ "produto" if total == 1 else "produtos" }}</span>
+        <span>{{ icon("clock", "icon-sm") }} Na vitrine desde {{ artisan.created_at|date }}</span>
+      </div>
+      {% if artisan.bio %}<p class="bio">{{ artisan.bio }}</p>{% endif %}
+      {% set wa = whatsapp_link(artisan.phone, "Olá, " ~ name ~ "! Vi sua loja no Feito no Seridó.") %}
+      <div class="row">
+        {% if wa %}<a class="btn btn-whatsapp" href="{{ wa }}" target="_blank" rel="noopener">{{ icon("message") }} Conversar no WhatsApp</a>{% endif %}
+        {% if current_user and current_user.id == artisan.id %}<a class="btn" href="{{ url_for('painel.store') }}">{{ icon("pencil", "icon-sm") }} Editar minha loja</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container section-tight">
+  {% if products %}
+    <div class="section-head"><h2>Produtos da loja</h2></div>
+    {{ product_grid(products, favorites) }}
+    {{ pagination(page, pages, "public.artisan_page", slug=artisan.slug) }}
+  {% else %}
+    {{ empty("package", "Nenhum produto publicado ainda", "Esta loja ainda está preparando suas peças. Que tal mandar uma mensagem e fazer uma encomenda?") }}
+  {% endif %}
+</div>
+{% endblock %}

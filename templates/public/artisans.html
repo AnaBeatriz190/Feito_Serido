@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, empty %}
+
+{% block title %}Artesãs e artesãos · {{ site_name }}{% endblock %}
+{% block description %}Conheça as artesãs e artesãos de Picuí e do Seridó que vendem no Feito no Seridó.{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head row-between" style="align-items: flex-end">
+    <div>
+      <nav class="breadcrumb" aria-label="Você está em"><a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}<span>Artesãs e artesãos</span></nav>
+      <h1>Quem faz o Seridó</h1>
+      <p>Cada loja é de uma pessoa ou grupo da região. Conheça suas histórias e compre direto delas.</p>
+    </div>
+    <form method="get" class="header-search" style="display:block; max-width: 320px; width: 100%" role="search">
+      {{ icon("search") }}
+      <label class="sr-only" for="q-artesas">Buscar artesãs</label>
+      <input class="input" id="q-artesas" type="search" name="q" value="{{ query }}" placeholder="Nome, cidade ou ofício">
+    </form>
+  </div>
+
+  <div style="margin-top: 28px">
+    {% if artisans %}
+      <div class="artisan-grid">
+        {% for artisan in artisans %}
+          {% set count = (artisan.products[0].count if artisan.products else 0) %}
+          <a class="artisan-card" href="{{ url_for('public.artisan_page', slug=artisan.slug) }}">
+            {{ avatar(artisan.store_name or artisan.full_name, artisan.avatar_url, "avatar-lg") }}
+            <h3>{{ artisan.store_name or artisan.full_name }}</h3>
+            <span class="muted">{{ artisan.craft or "Artesanato" }}{% if artisan.city %} · {{ artisan.city }}{% endif %}</span>
+            {% if artisan.bio %}<p class="bio">{{ artisan.bio }}</p>{% endif %}
+            <span class="badge badge-muted plain" style="margin-top: 8px">{{ count }} {{ "produto" if count == 1 else "produtos" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% elif query %}
+      {{ empty("search", "Ninguém encontrado", "Tente buscar por outro nome, cidade ou tipo de artesanato.", url_for('public.artisans_page'), "Ver todas") }}
+    {% else %}
+      {{ empty("store", "As primeiras lojas estão chegando", "Você é artesã ou artesão no Seridó? Abra sua loja e seja uma das primeiras da vitrine.", url_for('account.register', perfil='artesa'), "Abrir minha loja") }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

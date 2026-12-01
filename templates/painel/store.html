@@ -1,0 +1,69 @@
+{% extends "painel/_layout.html" %}
+{% from "macros.html" import csrf, field_error, field_attrs, avatar %}
+
+{% block title %}Minha loja · Painel · {{ site_name }}{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <div><h1>Minha loja</h1><p>É assim que as clientes conhecem você. Capriche na apresentação!</p></div>
+  {% if form.slug %}<a class="btn" href="{{ url_for('public.artisan_page', slug=form.slug) }}">{{ icon("external", "icon-sm") }} Ver minha vitrine</a>{% endif %}
+</div>
+
+<form class="form-card" method="post" enctype="multipart/form-data" novalidate>
+  {{ csrf() }}
+  <section class="form-section">
+    <h2>Foto de perfil</h2>
+    <p>Uma foto sua, do ateliê ou da sua logomarca (JPG, PNG ou WebP, até 5 MB).</p>
+    <div class="row" style="gap: 20px">
+      {{ avatar(form.store_name or form.full_name, form.avatar_url, "avatar-lg") }}
+      <div class="field">
+        <label class="label" for="avatar">Enviar nova foto</label>
+        <input class="input" id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" style="padding: 9px">
+        {{ field_error(errors, 'avatar') }}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>Dados da loja</h2>
+    <p>O endereço da sua loja é fixo: <span class="order-code">{{ url_for('public.artisan_page', slug=form.slug or '…', _external=True) }}</span></p>
+    <div class="field-row">
+      <div class="field {{ 'has-error' if errors.store_name }}">
+        <label class="label" for="store_name">Nome da loja</label>
+        <input class="input" id="store_name" name="store_name" value="{{ form.store_name or '' }}" maxlength="120" required {{ field_attrs(errors, 'store_name') }}>
+        {{ field_error(errors, 'store_name') }}
+      </div>
+      <div class="field {{ 'has-error' if errors.full_name }}">
+        <label class="label" for="full_name">Seu nome</label>
+        <input class="input" id="full_name" name="full_name" value="{{ form.full_name or '' }}" maxlength="120" required {{ field_attrs(errors, 'full_name') }}>
+        {{ field_error(errors, 'full_name') }}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field {{ 'has-error' if errors.phone }}">
+        <label class="label" for="phone">WhatsApp</label>
+        <input class="input" id="phone" name="phone" value="{{ form.phone or '' }}" inputmode="tel" data-mask="phone" required {{ field_attrs(errors, 'phone') }}>
+        <span class="hint">Fica visível na sua loja para as clientes.</span>
+        {{ field_error(errors, 'phone') }}
+      </div>
+      <div class="field">
+        <label class="label" for="city">Cidade</label>
+        <input class="input" id="city" name="city" value="{{ form.city or '' }}" maxlength="80">
+      </div>
+      <div class="field">
+        <label class="label" for="craft">Ofício</label>
+        <input class="input" id="craft" name="craft" value="{{ form.craft or '' }}" maxlength="80" placeholder="Ex.: Ceramista">
+      </div>
+    </div>
+    <div class="field {{ 'has-error' if errors.bio }}">
+      <label class="label" for="bio">Sua história</label>
+      <textarea class="textarea" id="bio" name="bio" rows="6" maxlength="1500" placeholder="Como você começou, o que te inspira, quais técnicas usa…">{{ form.bio or '' }}</textarea>
+      {{ field_error(errors, 'bio') }}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Salvar alterações</button>
+  </div>
+</form>
+{% endblock %}

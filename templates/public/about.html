@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Sobre o projeto · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container container-narrow">
+  <div class="page-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="{{ url_for('public.home') }}">Início</a>{{ icon("chevron-right") }}<span>Sobre</span></nav>
+    <span class="eyebrow">Sobre o projeto</span>
+    <h1>Uma vitrine para quem faz o Seridó</h1>
+    <p>O Feito no Seridó reúne em um só lugar os produtos de artesãs, artesãos e pequenos produtores de Picuí, na Paraíba, e aproxima quem faz de quem compra.</p>
+  </div>
+
+  <div class="stack" style="margin-top: 32px">
+    <section class="card">
+      <h2>Por que existimos</h2>
+      <p>Picuí e as cidades do Seridó Oriental paraibano têm uma tradição forte em cerâmica, rendas, tecelagem, couro e culinária. Muita gente que produz essas peças, porém, não tem tempo, recurso ou conhecimento técnico para manter a própria loja virtual.</p>
+      <p>A plataforma oferece essa vitrine pronta: cada artesã cadastra seus produtos com fotos, recebe os pedidos em um painel simples e combina pagamento e entrega direto com a cliente, sem intermediários.</p>
+    </section>
+
+    <div class="feature-grid" style="grid-template-columns: 1fr 1fr">
+      <div class="feature">
+        <div class="feature-icon">{{ icon("hand-heart") }}</div>
+        <h3>Valorizar o trabalho local</h3>
+        <p>Dar visibilidade a quem produz na região e ampliar o alcance além das feiras.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">{{ icon("search") }}</div>
+        <h3>Facilitar a descoberta</h3>
+        <p>Catálogo com busca, categorias e páginas de cada artesã com sua história.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">{{ icon("message") }}</div>
+        <h3>Relação direta</h3>
+        <p>O pedido chega à artesã, que fala com a cliente pelo WhatsApp para combinar os detalhes.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">{{ icon("shield") }}</div>
+        <h3>Dados protegidos</h3>
+        <p>Cada pessoa só acessa os próprios pedidos e dados, conforme a LGPD.</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Projeto acadêmico</h2>
+      <p>A plataforma é desenvolvida como atividade avaliativa final da disciplina de <strong>Desenvolvimento e Execução de Projeto de Software</strong>, aplicando levantamento de requisitos, planejamento no Jira, desenvolvimento web com Python/Flask, banco de dados PostgreSQL no Supabase, testes e documentação.</p>
+      <p class="muted small" style="margin: 0">O foco inicial é Picuí – PB, com possibilidade de expansão para outras cidades do Seridó Oriental paraibano.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

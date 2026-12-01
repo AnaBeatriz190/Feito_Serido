@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_grid, empty %}
+
+{% block title %}Favoritos · {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="page-head"><h1>Minha conta</h1></div>
+  <div style="margin-top: 20px">{% include "account/_nav.html" %}</div>
+  {% if products %}
+    <p class="muted">{{ products|length }} {{ "peça salva" if products|length == 1 else "peças salvas" }}</p>
+    {{ product_grid(products, favorites) }}
+  {% else %}
+    {{ empty("heart", "Nenhum favorito ainda", "Toque no coração das peças que você gostar para encontrá-las depois.", url_for('public.catalog_page'), "Explorar produtos") }}
+  {% endif %}
+</div>
+{% endblock %}

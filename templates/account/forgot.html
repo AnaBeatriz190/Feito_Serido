@@ -1,0 +1,18 @@
+{% extends "account/_auth_layout.html" %}
+{% from "macros.html" import csrf %}
+
+{% block title %}Recuperar senha · {{ site_name }}{% endblock %}
+
+{% block auth %}
+<h1>Recuperar senha</h1>
+<p>Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.</p>
+<form method="post" class="stack">
+  {{ csrf() }}
+  <div class="field">
+    <label class="label" for="email">E-mail</label>
+    <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required autofocus>
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Enviar link</button>
+</form>
+<p class="auth-foot"><a class="link" href="{{ url_for('account.login') }}">Voltar para o login</a></p>
+{% endblock %}

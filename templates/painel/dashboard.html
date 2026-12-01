@@ -1,0 +1,92 @@
+{% extends "painel/_layout.html" %}
+{% from "macros.html" import thumb, status_badge, empty %}
+
+{% block title %}Painel · {{ site_name }}{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <div>
+    <h1>Olá, {{ current_user.first_name }}!</h1>
+    <p>Veja como está sua loja hoje.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('painel.product_new') }}">{{ icon("plus") }} Novo produto</a>
+</div>
+
+{% if not has_products %}
+  <div class="card" style="margin-bottom: 28px">
+    <span class="eyebrow">Primeiros passos</span>
+    <h2>Vamos montar sua vitrine</h2>
+    <ol class="stack-sm" style="padding-left: 20px; margin: 12px 0 20px; color: var(--ink-2)">
+      <li><a class="link" href="{{ url_for('painel.store') }}">Complete o perfil da loja</a> com foto, WhatsApp e sua história.</li>
+      <li><a class="link" href="{{ url_for('painel.product_new') }}">Cadastre seu primeiro produto</a> com boas fotos e preço.</li>
+      <li>Compartilhe o link da sua loja com suas clientes.</li>
+    </ol>
+    <a class="btn btn-primary" href="{{ url_for('painel.product_new') }}">Cadastrar primeiro produto</a>
+  </div>
+{% endif %}
+
+<div class="stats">
+  <div class="stat {{ 'is-alert' if stats.pending }}">
+    <div class="stat-label">{{ icon("clock") }} Aguardando você</div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-foot">{{ "pedido para confirmar" if stats.pending == 1 else "pedidos para confirmar" }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">{{ icon("wallet") }} Vendas no mês</div>
+    <div class="stat-value">{{ stats.month_sales|brl }}</div>
+    <div class="stat-foot">{{ stats.month_units }} {{ "unidade" if stats.month_units == 1 else "unidades" }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">{{ icon("receipt") }} Pedidos (30 dias)</div>
+    <div class="stat-value">{{ stats.last_30_orders }}</div>
+    <div class="stat-foot">sem contar cancelados</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">{{ icon("package") }} Na vitrine</div>
+    <div class="stat-value">{{ stats.published }}</div>
+    <div class="stat-foot">de {{ stats.total_products }} {{ "produto" if stats.total_products == 1 else "produtos" }}</div>
+  </div>
+</div>
+
+<div class="split-2-1">
+  <section class="card">
+    <div class="card-head">
+      <h2>Pedidos recentes</h2>
+      <a class="link-plain small" href="{{ url_for('painel.orders') }}">Ver todos {{ icon("arrow-right", "icon-sm") }}</a>
+    </div>
+    {% if recent_orders %}
+      <ul class="list-plain">
+        {% for group in recent_orders %}
+          <li>
+            <a href="{{ url_for('painel.orders', pedido=group.order.code) }}" style="flex: 1">
+              <strong class="order-code">#{{ group.order.code }}</strong>
+              <span class="muted small"> · {{ group.order.customer_name }} · {{ group.order.created_at|date }}</span><br>
+              <span class="small">{{ group["items"]|length }} {{ "item" if group["items"]|length == 1 else "itens" }} · {{ group.total|brl }}</span>
+            </a>
+            {{ status_badge(group.status) }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted" style="margin: 0">Nenhum pedido ainda. Quando chegar, ele aparece aqui.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Estoque baixo</h2></div>
+    {% if low_stock %}
+      <ul class="list-plain">
+        {% for p in low_stock %}
+          <li>
+            <span class="row" style="flex-wrap: nowrap">{{ thumb(p.name, p.images[0] if p.images else None, p.id) }}
+              <span class="small" style="line-height: 1.3">{{ p.name }}<br><span class="{{ 'error-text' if p.stock == 0 else 'muted' }}">{{ "Esgotado" if p.stock == 0 else p.stock ~ " em estoque" }}</span></span></span>
+            <a class="btn btn-sm" href="{{ url_for('painel.product_edit', product_id=p.id) }}">Repor</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted" style="margin: 0">{{ icon("check-circle", "icon-sm") }} Tudo certo com o estoque.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
