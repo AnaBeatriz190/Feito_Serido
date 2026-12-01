@@ -25,6 +25,11 @@ regexes = [
   '''(?i)ficticia''',
   '''(?i)somente-testes''',
   '''fake-(?:access|refresh|password)''',
+  # Nomes de chaves do localStorage do site antigo (ex.: const FAVORITES_KEY = "feito-serido.favorites.v1"),
+  # presentes só no histórico. Disparavam a regra generic-api-key pelo sufixo _KEY; não são credenciais.
+  '''^feito-serido\.[a-z][a-z-]*\.v[0-9]+$''',
+  # Classe CSS do site antigo (author.className = "text-on-surface"): "author" contém "auth".
+  '''^text-on-surface$''',
 ]
 paths = [
   '''scripts/fotos/''',

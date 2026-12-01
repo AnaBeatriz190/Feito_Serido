@@ -445,6 +445,7 @@ Falsos positivos aceitos, sempre com justificativa no próprio código:
 - `core/icons.py`: Bandit B704 / Ruff S704. O `Markup` monta SVG a partir de um dicionário fixo, com classe e rótulo escapados.
 - `routes/account.py`: Bandit B105 / Ruff S105. É a mensagem "As senhas não coincidem", não uma senha.
 - `scripts/ci/check_secrets.py`: Ruff S603/S607. Chama apenas `git`, com argumentos fixos e sem shell.
+- `.gitleaks.toml`: regra `generic-api-key` no histórico do site antigo (arquivos `static/store-*.js`, removidos em 11/2026). Os valores eram nomes de chaves do `localStorage` (`feito-serido.favorites.v1` e similares) e a classe CSS `text-on-surface` (variável `author`, que contém "auth"). As exceções aceitam só esses formatos exatos; a regra continua ativa para todo o resto.
 - `RUF001`, `RUF002` e `RUF003` (Ruff), desativadas no projeto: o travessão (–) e o sinal de multiplicação (×) são tipografia intencional dos textos em português.
 
 ## 18. Configurações manuais pendentes
