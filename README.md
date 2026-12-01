@@ -1,5 +1,8 @@
 # 🛍️ E-commerce Regional de Picuí – PB
 
+[![CI](https://github.com/AnaBeatriz190/Feito_Serido/actions/workflows/ci.yml/badge.svg)](https://github.com/AnaBeatriz190/Feito_Serido/actions/workflows/ci.yml)
+[![Security](https://github.com/AnaBeatriz190/Feito_Serido/actions/workflows/security.yml/badge.svg)](https://github.com/AnaBeatriz190/Feito_Serido/actions/workflows/security.yml)
+
 > **Projeto acadêmico — Disciplina de Desenvolvimento e Execução de Projeto de Software**
 >
 > Plataforma de comércio eletrônico voltada à valorização dos comerciantes, artesãs e pequenos empreendedores de Picuí, Paraíba.
@@ -56,12 +59,34 @@ As contas de demonstração usam e-mails `@demo.feitonoserido.local`; a senha é
 ### 5. Testes automatizados
 
 ```bash
-pip install -r tests/requirements.txt
-pytest                                   # roda todos os testes
-pytest --cov=core --cov=routes --cov=app # com relatório de cobertura
+pip install -r requirements-dev.txt   # dependências de testes e ferramentas de qualidade
+pytest                                # roda todos os testes
+pytest --cov                          # com relatório de cobertura (mínimo exigido: 75%)
 ```
 
-Os testes não acessam o Supabase real: o `tests/conftest.py` bloqueia qualquer conexão e usa dados simulados.
+Os testes não acessam o Supabase real: o `tests/conftest.py` não carrega o `.env`, bloqueia qualquer conexão e usa dados simulados.
+
+### 6. CI/CD
+
+Todo Pull Request e todo push na `main` passam automaticamente pelo **GitHub Actions**:
+
+| Workflow | O que verifica |
+|---|---|
+| **CI** | Ruff (lint e formatação), sintaxe Python/JavaScript, YAML e workflows; testes em Python 3.11 e 3.13 com cobertura mínima de 75% |
+| **Security** | Credenciais expostas (gitleaks + política do repositório), Bandit e dependências vulneráveis (pip-audit); também roda toda semana |
+| **Release** | Ao criar uma tag `vX.Y.Z`: testa, empacota e publica a Release |
+| **Deploy** | Publicação manual em `staging` ou `production`, com aprovação, health check e rollback. A publicação real está desativada até a hospedagem ser definida |
+
+Antes de enviar código, rode as mesmas verificações localmente:
+
+```powershell
+pip install -r requirements-dev.txt
+pre-commit install              # uma vez: verifica a cada commit
+pre-commit run --all-files      # lint, formatação, segurança, YAML, credenciais
+pytest --cov                    # testes e cobertura
+```
+
+Documentação completa (ambientes, Secrets, proteção de branches, deploy, rollback e solução de problemas): **[docs/CI_CD.md](docs/CI_CD.md)**.
 
 ### Estrutura de pastas
 
@@ -73,8 +98,12 @@ routes/             # rotas: public (vitrine), shop (carrinho/checkout), account
 templates/          # páginas Jinja (base.html + macros.html + uma pasta por área)
 static/             # css/app.css (design system), js/app.js (interações), img/
 supabase/schema.sql # banco de dados completo com RLS
-scripts/            # cadastro de produtores (cadastrar_produtores.py) e dados de demonstração
-tests/              # testes automatizados (pytest)
+scripts/            # cadastro de produtores, dados de demonstração e scripts de CI (scripts/ci/)
+tests/              # testes automatizados com mocks (pytest)
+integration_tests/  # testes contra o Supabase de homologação (manuais)
+.github/            # workflows do GitHub Actions, Dependabot e template de PR
+docs/               # documentação técnica (CI_CD.md)
+pyproject.toml      # configuração do Ruff, Bandit e cobertura
 ```
 
 ---

@@ -1,0 +1,59 @@
+# Verificações locais antes de cada commit (as mesmas do CI, em versão rápida).
+# Instalação (uma vez, com o ambiente virtual ativado):
+#   pip install -r requirements-dev.txt
+#   pre-commit install
+# Rodar em todos os arquivos:  pre-commit run --all-files
+#
+# Os hooks "local" usam as ferramentas do ambiente virtual (versões fixas no requirements-dev.txt),
+# então o resultado é idêntico ao do GitHub Actions e não há downloads extras.
+default_install_hook_types: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff (lint)
+        entry: ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff (formatação)
+        entry: ruff format
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: bandit
+        name: bandit (segurança)
+        entry: bandit -c pyproject.toml -q
+        language: system
+        types: [python]
+        exclude: ^(tests|integration_tests)/
+
+      - id: yamllint
+        name: yamllint
+        entry: yamllint --strict
+        language: system
+        types: [yaml]
+
+      - id: actionlint
+        name: actionlint (workflows)
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+
+      - id: check-secrets
+        name: credenciais e .env (política do repositório)
+        entry: python scripts/ci/check_secrets.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: js-syntax
+        name: sintaxe JavaScript
+        entry: node --check
+        language: system
+        files: ^static/.*\.js$

@@ -1,0 +1,31 @@
+# Configuração do gitleaks (varredura de credenciais no GitHub Actions: .github/workflows/security.yml).
+# Usa todas as regras padrão do gitleaks e acrescenta as específicas do Supabase.
+title = "Feito no Seridó"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Chave secreta do Supabase (ignora o RLS: acesso total ao banco)"
+regex = '''sb_secret_[A-Za-z0-9_\-]{16,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "supabase-service-role-env"
+description = "Variável de ambiente da service_role do Supabase com valor"
+regex = '''(?i)SUPABASE_(?:SECRET|SERVICE_ROLE)_KEY\s*[=:]\s*["']?([A-Za-z0-9_\-\.]{20,})'''
+secretGroup = 1
+keywords = ["supabase_secret_key", "supabase_service_role_key"]
+
+[allowlist]
+description = "Placeholders documentados e valores fictícios dos testes"
+regexes = [
+  '''sb_(?:secret|publishable)_x+''',
+  '''(?i)ficticia''',
+  '''(?i)somente-testes''',
+  '''fake-(?:access|refresh|password)''',
+]
+paths = [
+  '''scripts/fotos/''',
+]

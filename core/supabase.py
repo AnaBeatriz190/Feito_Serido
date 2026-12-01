@@ -50,9 +50,7 @@ def _credentials() -> tuple[str, str]:
     url = current_app.config.get("SUPABASE_URL")
     key = current_app.config.get("SUPABASE_PUBLISHABLE_KEY")
     if not url or not key:
-        raise SupabaseNotConfigured(
-            "Defina SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no arquivo .env."
-        )
+        raise SupabaseNotConfigured("Defina SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no arquivo .env.")
     return url, key
 
 

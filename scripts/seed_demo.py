@@ -40,14 +40,36 @@ ARTISANS = [
         "craft": "Renda renascença",
         "phone": "(83) 99999-0001",
         "bio": "Aprendi a renda renascença com minha mãe aos 12 anos. Hoje ensino as meninas da comunidade "
-               "e cada peça leva de dias a semanas de trabalho, ponto por ponto.",
+        "e cada peça leva de dias a semanas de trabalho, ponto por ponto.",
         "products": [
-            ("rendas-bordados", "Toalha de mesa em renda renascença", 380.00, 2, False, None,
-             "Toalha redonda de 1,20 m, feita à mão em linha de algodão branca. Peça para mesas de jantar e ocasiões especiais."),
-            ("rendas-bordados", "Caminho de mesa renascença", 165.00, 4, False, None,
-             "Caminho de mesa de 1,40 m × 35 cm com motivos florais tradicionais do Cariri e Seridó."),
-            ("rendas-bordados", "Jogo americano (4 peças)", 220.00, 0, True, 20,
-             "Quatro lugares americanos em renda renascença. Feito sob encomenda: escolha a cor da linha."),
+            (
+                "rendas-bordados",
+                "Toalha de mesa em renda renascença",
+                380.00,
+                2,
+                False,
+                None,
+                "Toalha redonda de 1,20 m, feita à mão em linha de algodão branca. "
+                "Peça para mesas de jantar e ocasiões especiais.",
+            ),
+            (
+                "rendas-bordados",
+                "Caminho de mesa renascença",
+                165.00,
+                4,
+                False,
+                None,
+                "Caminho de mesa de 1,40 m × 35 cm com motivos florais tradicionais do Cariri e Seridó.",
+            ),
+            (
+                "rendas-bordados",
+                "Jogo americano (4 peças)",
+                220.00,
+                0,
+                True,
+                20,
+                "Quatro lugares americanos em renda renascença. Feito sob encomenda: escolha a cor da linha.",
+            ),
         ],
     },
     {
@@ -58,14 +80,35 @@ ARTISANS = [
         "craft": "Ceramista",
         "phone": "(83) 99999-0002",
         "bio": "Trabalho com o barro da região há mais de 30 anos. Minhas peças são moldadas no torno "
-               "e queimadas em forno a lenha, do jeito que meu avô fazia.",
+        "e queimadas em forno a lenha, do jeito que meu avô fazia.",
         "products": [
-            ("ceramica", "Moringa de barro tradicional", 75.00, 8, False, None,
-             "Moringa de 2 litros que mantém a água fresquinha. Barro natural, sem esmalte."),
-            ("ceramica", "Panela de barro com tampa", 120.00, 5, False, None,
-             "Panela de 3 litros para cozidos e feijão. Curada e pronta para uso."),
-            ("decoracao", "Vaso decorativo pintado à mão", 95.00, 1, False, None,
-             "Vaso de 35 cm com pintura em engobe inspirada nas cores do sertão."),
+            (
+                "ceramica",
+                "Moringa de barro tradicional",
+                75.00,
+                8,
+                False,
+                None,
+                "Moringa de 2 litros que mantém a água fresquinha. Barro natural, sem esmalte.",
+            ),
+            (
+                "ceramica",
+                "Panela de barro com tampa",
+                120.00,
+                5,
+                False,
+                None,
+                "Panela de 3 litros para cozidos e feijão. Curada e pronta para uso.",
+            ),
+            (
+                "decoracao",
+                "Vaso decorativo pintado à mão",
+                95.00,
+                1,
+                False,
+                None,
+                "Vaso de 35 cm com pintura em engobe inspirada nas cores do sertão.",
+            ),
         ],
     },
     {
@@ -77,12 +120,33 @@ ARTISANS = [
         "phone": "(83) 99999-0003",
         "bio": "Doces caseiros feitos com frutas da região e receitas de família. Tudo produzido em pequenas fornadas.",
         "products": [
-            ("doces-sabores", "Doce de leite em barra (500 g)", 22.00, 30, False, None,
-             "Doce de leite cremoso cortado em barra, embalado artesanalmente."),
-            ("doces-sabores", "Cocada de forno (caixa com 12)", 30.00, 15, False, None,
-             "Cocadas douradas, crocantes por fora e macias por dentro."),
-            ("doces-sabores", "Bolo de rolo tradicional", 45.00, 0, True, 3,
-             "Bolo de rolo com goiabada, feito na hora do pedido. Aproximadamente 1 kg."),
+            (
+                "doces-sabores",
+                "Doce de leite em barra (500 g)",
+                22.00,
+                30,
+                False,
+                None,
+                "Doce de leite cremoso cortado em barra, embalado artesanalmente.",
+            ),
+            (
+                "doces-sabores",
+                "Cocada de forno (caixa com 12)",
+                30.00,
+                15,
+                False,
+                None,
+                "Cocadas douradas, crocantes por fora e macias por dentro.",
+            ),
+            (
+                "doces-sabores",
+                "Bolo de rolo tradicional",
+                45.00,
+                0,
+                True,
+                3,
+                "Bolo de rolo com goiabada, feito na hora do pedido. Aproximadamente 1 kg.",
+            ),
         ],
     },
 ]
@@ -126,19 +190,21 @@ def seed(client, password: str):
         if artisan["email"] in existing:
             print("já existe:", artisan["email"])
             continue
-        user = client.auth.admin.create_user({
-            "email": artisan["email"],
-            "password": password,
-            "email_confirm": True,
-            "user_metadata": {
-                "full_name": artisan["full_name"],
-                "phone": artisan["phone"],
-                "role": "artisan",
-                "store_name": artisan["store_name"],
-                "city": artisan["city"],
-                "craft": artisan["craft"],
-            },
-        }).user
+        user = client.auth.admin.create_user(
+            {
+                "email": artisan["email"],
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {
+                    "full_name": artisan["full_name"],
+                    "phone": artisan["phone"],
+                    "role": "artisan",
+                    "store_name": artisan["store_name"],
+                    "city": artisan["city"],
+                    "craft": artisan["craft"],
+                },
+            }
+        ).user
         client.table("profiles").update({"bio": artisan["bio"]}).eq("id", user.id).execute()
         rows = [
             {
@@ -161,12 +227,14 @@ def seed(client, password: str):
 
     buyer_email = f"cliente@{DOMAIN}"
     if buyer_email not in existing:
-        client.auth.admin.create_user({
-            "email": buyer_email,
-            "password": password,
-            "email_confirm": True,
-            "user_metadata": {"full_name": "Cliente Demonstração", "phone": "(83) 99999-0100", "role": "buyer"},
-        })
+        client.auth.admin.create_user(
+            {
+                "email": buyer_email,
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": "Cliente Demonstração", "phone": "(83) 99999-0100", "role": "buyer"},
+            }
+        )
         print("criada: compradora", buyer_email)
 
     print("\nPronto! Senha das contas de demonstração:", password)

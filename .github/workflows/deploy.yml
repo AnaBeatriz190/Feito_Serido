@@ -1,0 +1,171 @@
+# Entrega Contínua: publica uma versão em staging (homologação) ou production.
+#
+# ESTADO ATUAL: a publicação real está DESATIVADA. O projeto ainda não tem plataforma de hospedagem
+# definida; testes, validações, build e registro rodam normalmente, e o passo "Publicar" só é executado
+# quando a variável DEPLOY_ENABLED=true for configurada no ambiente E o passo for implementado
+# para a plataforma escolhida. Veja docs/CI_CD.md, seção "Deploy".
+#
+# Rollback: rode este workflow novamente informando a tag da última versão estável no campo "ref".
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Ambiente de destino"
+        type: choice
+        options: [staging, production]
+        required: true
+        default: staging
+      ref:
+        description: "Branch ou tag a publicar (produção: somente main ou tags v*). Use uma tag antiga para rollback."
+        type: string
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+# Uma publicação por ambiente por vez; a seguinte espera na fila (nunca cancela um deploy em andamento).
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Validar solicitação
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir origem da versão
+        env:
+          TARGET: ${{ inputs.environment }}
+          REF: ${{ inputs.ref }}
+        run: |
+          if ! [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Referência inválida."
+            exit 1
+          fi
+          if [[ "$TARGET" == "production" && "$REF" != "main" && ! "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Produção só aceita a branch main ou uma tag de release (vX.Y.Z)."
+            exit 1
+          fi
+          echo "Solicitado por ${GITHUB_ACTOR}: $REF -> $TARGET"
+
+  ci:
+    name: Testes
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+
+  security:
+    name: Segurança
+    needs: guard
+    uses: ./.github/workflows/security.yml
+
+  build:
+    name: Build
+    needs: [ci, security]
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+
+  deploy:
+    name: Publicar em ${{ inputs.environment }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # O ambiente concentra as credenciais e as regras de aprovação.
+    # Configure em Settings > Environments (produção: revisores obrigatórios).
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      ARTIFACT: ${{ needs.build.outputs.artifact }}
+      TARGET: ${{ inputs.environment }}
+      DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: dist
+
+      - name: Verificar integridade do pacote
+        working-directory: dist
+        run: sha256sum --check --strict "$ARTIFACT.tar.gz.sha256"
+
+      - name: Validar configuração do ambiente
+        if: env.DEPLOY_ENABLED == 'true'
+        # Segredos e variáveis do ambiente escolhido; o script nunca imprime valores.
+        env:
+          APP_ENV: ${{ inputs.environment }}
+          APP_URL: ${{ vars.APP_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          FLASK_SECRET_KEY: ${{ secrets.FLASK_SECRET_KEY }}
+          SESSION_COOKIE_SECURE: "true"
+        run: python scripts/ci/check_config.py --environment "$TARGET"
+
+      - name: Publicação desativada
+        if: env.DEPLOY_ENABLED != 'true'
+        run: |
+          echo "::notice::Publicação real desativada (DEPLOY_ENABLED != true no ambiente $TARGET). Testes, segurança e build passaram."
+          {
+            echo "## ⏸️ Publicação desativada"
+            echo ""
+            echo "A versão \`$VERSION\` passou nos testes, na segurança e no build, mas não foi publicada:"
+            echo "a plataforma de hospedagem ainda não foi configurada. Veja docs/CI_CD.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar
+        id: publish
+        if: env.DEPLOY_ENABLED == 'true'
+        run: |
+          # IMPLEMENTAR quando a plataforma for escolhida (Render, Railway, Fly.io, VPS...).
+          # Use o pacote dist/$ARTIFACT.tar.gz e as credenciais do ambiente (secrets.*).
+          # Defina na plataforma: APP_ENV=$TARGET, APP_VERSION=$VERSION, TRUST_PROXY=1,
+          # SESSION_COOKIE_SECURE=true, FLASK_SECRET_KEY, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY.
+          # Comando de início: gunicorn --bind 0.0.0.0:$PORT --workers 2 app:app
+          echo "::error::Passo de publicação ainda não implementado para nenhuma plataforma."
+          exit 1
+
+      - name: Health check
+        id: health
+        if: env.DEPLOY_ENABLED == 'true' && steps.publish.outcome == 'success'
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: python scripts/ci/health_check.py "$APP_URL" --expect-version "$VERSION" --ready
+
+      - name: Rollback
+        if: failure() && steps.publish.outcome == 'success'
+        run: |
+          echo "::error::A versão $VERSION falhou no health check em $TARGET."
+          # IMPLEMENTAR com a API da plataforma (ex.: reativar o deploy anterior).
+          # Até lá, o rollback é manual: rode este workflow com ref = tag da última versão estável.
+          {
+            echo "## ❌ Falha após publicar: rollback necessário"
+            echo ""
+            echo "Rode **Actions → Deploy → Run workflow** com o ambiente \`$TARGET\` e, em **ref**,"
+            echo "a tag da última versão estável (veja a aba Environments ou Releases)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Registrar versão publicada
+        if: success() && steps.publish.outcome == 'success'
+        run: |
+          {
+            echo "## ✅ Publicado"
+            echo ""
+            echo "| Ambiente | Versão | Commit | Por |"
+            echo "|---|---|---|---|"
+            echo "| $TARGET | \`$VERSION\` | \`$(git rev-parse HEAD)\` | $GITHUB_ACTOR |"
+          } >> "$GITHUB_STEP_SUMMARY"

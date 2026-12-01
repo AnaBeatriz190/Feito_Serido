@@ -2,6 +2,10 @@
 
 import os
 import secrets
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+ENVIRONMENTS = ("development", "test", "staging", "production")
 
 
 def _env(*names: str, default: str = "") -> str:
@@ -20,7 +24,24 @@ def _flag(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on", "sim"}
 
 
+def _app_version() -> str:
+    """Versão publicada: APP_VERSION (definida no deploy) ou o arquivo VERSION do pacote."""
+    version = _env("APP_VERSION")
+    if version:
+        return version
+    version_file = BASE_DIR / "VERSION"
+    if version_file.is_file():
+        return version_file.read_text(encoding="utf-8").strip() or "dev"
+    return "dev"
+
+
 class Config:
+    # development | test | staging | production
+    APP_ENV = _env("APP_ENV", default="development").lower()
+    APP_VERSION = _app_version()
+    # Atrás de um proxy reverso com HTTPS (a maioria das hospedagens), ative TRUST_PROXY=1
+    TRUST_PROXY = _flag("TRUST_PROXY", default=False)
+
     SECRET_KEY = _env("FLASK_SECRET_KEY", "SECRET_KEY")
     SECRET_KEY_IS_EPHEMERAL = not SECRET_KEY
     if not SECRET_KEY:
@@ -33,6 +54,7 @@ class Config:
         "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY"
     )
     # Usada apenas por scripts administrativos (ex.: scripts/seed_demo.py), nunca no navegador.
+    # Não deve ser definida no servidor web de homologação/produção (scripts/ci/check_config.py).
     SUPABASE_SECRET_KEY = _env("SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY")
 
     STORAGE_BUCKET = "product-images"

@@ -55,16 +55,11 @@ def build_cart() -> dict:
     lines, warnings = [], []
     if entries:
         products = (
-            public_client()
-            .table("products")
-            .select(CART_PRODUCT_FIELDS)
-            .in_("id", list(entries))
-            .execute()
-            .data
-            or []
+            public_client().table("products").select(CART_PRODUCT_FIELDS).in_("id", list(entries)).execute().data or []
         )
         by_id = {p["id"]: p for p in products}
-        for product_id, qty in entries.items():
+        for product_id, requested in entries.items():
+            qty = requested
             product = by_id.get(product_id)
             if not product or product["status"] != "published":
                 cart.remove(product_id)
@@ -73,12 +68,12 @@ def build_cart() -> dict:
             if not product["made_to_order"]:
                 if product["stock"] <= 0:
                     cart.remove(product_id)
-                    warnings.append(f"\"{product['name']}\" esgotou e foi removido do carrinho.")
+                    warnings.append(f'"{product["name"]}" esgotou e foi removido do carrinho.')
                     continue
                 if qty > product["stock"]:
                     qty = product["stock"]
                     cart.set_quantity(product_id, qty)
-                    warnings.append(f"Ajustamos \"{product['name']}\" para {qty} unidade(s), o estoque disponível.")
+                    warnings.append(f'Ajustamos "{product["name"]}" para {qty} unidade(s), o estoque disponível.')
             price = Decimal(str(product["price"]))
             lines.append({"product": product, "quantity": qty, "line_total": price * qty})
 
@@ -86,7 +81,9 @@ def build_cart() -> dict:
     groups: dict[str, dict] = {}
     for line in lines:
         artisan = line["product"].get("artisan") or {}
-        group = groups.setdefault(line["product"]["artisan_id"], {"artisan": artisan, "lines": [], "subtotal": Decimal(0)})
+        group = groups.setdefault(
+            line["product"]["artisan_id"], {"artisan": artisan, "lines": [], "subtotal": Decimal(0)}
+        )
         group["lines"].append(line)
         group["subtotal"] += line["line_total"]
 
@@ -129,9 +126,9 @@ def cart_add():
         before = cart.items().get(product_id, 0)
         after = cart.add(product_id, quantity, limit=limit)
         if after == before:
-            message, ok = f"Você já tem todo o estoque disponível de \"{product['name']}\" no carrinho.", False
+            message, ok = f'Você já tem todo o estoque disponível de "{product["name"]}" no carrinho.', False
         else:
-            message, ok = f"\"{product['name']}\" foi adicionado ao carrinho.", True
+            message, ok = f'"{product["name"]}" foi adicionado ao carrinho.', True
 
     if _wants_json():
         return jsonify(ok=ok, message=message, cart_count=cart.count()), (200 if ok else 409)
@@ -148,7 +145,7 @@ def cart_update():
     product = _fetch_product(product_id)
     if product and not product["made_to_order"] and quantity > product["stock"]:
         quantity = product["stock"]
-        flash(f"Só temos {product['stock']} unidade(s) de \"{product['name']}\".", "info")
+        flash(f'Só temos {product["stock"]} unidade(s) de "{product["name"]}".', "info")
     cart.set_quantity(product_id, quantity)
     return redirect(url_for("shop.cart_page"))
 
@@ -175,8 +172,12 @@ def favorite_toggle(product_id):
     client = user_client()
     try:
         existing = (
-            client.table("favorites").select("product_id")
-            .eq("user_id", user["id"]).eq("product_id", product_id).execute().data
+            client.table("favorites")
+            .select("product_id")
+            .eq("user_id", user["id"])
+            .eq("product_id", product_id)
+            .execute()
+            .data
         )
         if existing:
             client.table("favorites").delete().eq("user_id", user["id"]).eq("product_id", product_id).execute()
@@ -266,7 +267,12 @@ def _validate_checkout(form: dict) -> dict:
     if form.get("payment_method") not in PAYMENT_METHODS:
         errors["payment_method"] = "Escolha a forma de pagamento."
     if form.get("delivery_method") == "delivery":
-        for field, label in (("street", "a rua"), ("number", "o número"), ("district", "o bairro"), ("city", "a cidade")):
+        for field, label in (
+            ("street", "a rua"),
+            ("number", "o número"),
+            ("district", "o bairro"),
+            ("city", "a cidade"),
+        ):
             if not form.get(field, "").strip():
                 errors[field] = f"Informe {label}."
         if form.get("state") not in BR_STATES:
@@ -296,10 +302,24 @@ def checkout():
     form = _checkout_form_defaults(user)
     errors: dict = {}
     if request.method == "POST":
-        form = {key: request.form.get(key, "").strip() for key in (
-            "name", "phone", "email", "delivery_method", "payment_method", "notes",
-            "zip", "street", "number", "complement", "district", "city", "state",
-        )}
+        form = {
+            key: request.form.get(key, "").strip()
+            for key in (
+                "name",
+                "phone",
+                "email",
+                "delivery_method",
+                "payment_method",
+                "notes",
+                "zip",
+                "street",
+                "number",
+                "complement",
+                "district",
+                "city",
+                "state",
+            )
+        }
         form["email"] = form["email"] or user["email"]
         errors = _validate_checkout(form)
         if data["warnings"]:
@@ -355,7 +375,9 @@ def order_detail(code):
     groups: dict[str, dict] = {}
     for item in items:
         artisan = item.get("artisan") or {}
-        group = groups.setdefault(item.get("artisan_id") or "-", {"artisan": artisan, "items": [], "subtotal": Decimal(0)})
+        group = groups.setdefault(
+            item.get("artisan_id") or "-", {"artisan": artisan, "items": [], "subtotal": Decimal(0)}
+        )
         group["items"].append(item)
         group["subtotal"] += Decimal(str(item["line_total"]))
     progress = ["pending", "confirmed", "shipped", "delivered"]
