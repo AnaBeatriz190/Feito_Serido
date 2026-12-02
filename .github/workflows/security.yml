@@ -1,0 +1,98 @@
+# Segurança: credenciais expostas, código vulnerável e dependências com CVEs.
+# Documentação: docs/CI_CD.md
+name: Security
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    # Toda segunda-feira às 09:00 (horário de Brasília): pega CVEs novas sem mudança de código
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  secrets:
+    name: Credenciais expostas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # histórico completo: um segredo apagado continua nos commits antigos
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Política do repositório (.env, frontend, service_client)
+        run: python scripts/ci/check_secrets.py --history
+
+      - name: Instalar gitleaks (com verificação de checksum)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$file" "$base/$file"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum --check --strict
+          tar -xzf "$file" gitleaks
+          ./gitleaks version
+
+      - name: Gitleaks (histórico completo)
+        # --redact: valores encontrados nunca aparecem no log
+        run: ./gitleaks git --config .gitleaks.toml --redact --no-banner --verbose .
+
+  code:
+    name: Análise de código (Bandit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar Bandit
+        run: pip install "$(grep '^bandit' requirements-dev.txt)"
+
+      - name: Bandit
+        run: bandit -c pyproject.toml -r . --severity-level low --confidence-level low
+
+  dependencies:
+    name: Dependências vulneráveis (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar pip-audit
+        run: pip install "$(grep '^pip-audit' requirements-dev.txt)"
+
+      - name: Auditar dependências da aplicação, dos testes e das ferramentas
+        run: pip-audit --progress-spinner off --desc on -r requirements-dev.txt

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -36,7 +36,10 @@ def _my_products(status: str | None = None) -> list[dict]:
     request_ = (
         user_client()
         .table("products")
-        .select("id, slug, name, price, stock, made_to_order, images, status, created_at, updated_at, category:categories(name)")
+        .select(
+            "id, slug, name, price, stock, made_to_order, images, status, created_at, updated_at, "
+            "category:categories(name)"
+        )
         .eq("artisan_id", current_user()["id"])
     )
     if status:
@@ -65,7 +68,7 @@ def _my_order_items(limit: int = 300) -> list[dict]:
 
 
 def _group_by_order(items: list[dict]) -> list[dict]:
-    groups: "OrderedDict[str, dict]" = OrderedDict()
+    groups: OrderedDict[str, dict] = OrderedDict()
     for item in items:
         order = item.get("order") or {}
         group = groups.setdefault(order.get("id", item["order_id"]), {"order": order, "items": [], "total": Decimal(0)})
@@ -89,7 +92,7 @@ def _group_by_order(items: list[dict]) -> list[dict]:
 def dashboard():
     products = _my_products()
     items = _my_order_items()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
     def created(item):
@@ -105,8 +108,7 @@ def dashboard():
         "last_30_orders": len({i["order_id"] for i in active if created(i) >= now - timedelta(days=30)}),
     }
     low_stock = [
-        p for p in products
-        if p["status"] == "published" and not p["made_to_order"] and p["stock"] <= LOW_STOCK
+        p for p in products if p["status"] == "published" and not p["made_to_order"] and p["stock"] <= LOW_STOCK
     ]
     return render_template(
         "painel/dashboard.html",
@@ -190,9 +192,13 @@ def _product_payload(form: dict) -> dict:
 def _get_my_product(product_id: str) -> dict:
     try:
         result = (
-            user_client().table("products").select("*")
-            .eq("id", product_id).eq("artisan_id", current_user()["id"])
-            .maybe_single().execute()
+            user_client()
+            .table("products")
+            .select("*")
+            .eq("id", product_id)
+            .eq("artisan_id", current_user()["id"])
+            .maybe_single()
+            .execute()
         )
     except APIError:
         abort(404)
@@ -301,7 +307,7 @@ def product_status(product_id):
     try:
         user_client().table("products").update({"status": status}).eq("id", product["id"]).execute()
         labels = {"published": "publicado", "draft": "movido para rascunhos", "archived": "pausado"}
-        flash(f"\"{product['name']}\" foi {labels[status]}.", "success")
+        flash(f'"{product["name"]}" foi {labels[status]}.', "success")
     except APIError as error:
         flash(error_message(error), "error")
     return redirect(safe_next("painel.products"))
@@ -318,7 +324,7 @@ def product_delete(product_id):
         flash(error_message(error, "Não foi possível excluir o produto."), "error")
     else:
         delete_images(client, product["images"])
-        flash(f"\"{product['name']}\" foi excluído.", "success")
+        flash(f'"{product["name"]}" foi excluído.', "success")
     return redirect(url_for("painel.products"))
 
 

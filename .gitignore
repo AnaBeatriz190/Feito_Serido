@@ -17,3 +17,12 @@ Thumbs.db
 # Testes
 .coverage
 htmlcov/
+reports/
+.ruff_cache/
+
+# Build / deploy
+dist/
+stage/
+.build-venv/
+gunicorn.pid
+VERSION

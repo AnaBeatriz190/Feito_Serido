@@ -1,0 +1,14 @@
+# Ferramentas de desenvolvimento, qualidade e segurança (CI e pre-commit).
+# Versões fixas para que a máquina local e o GitHub Actions deem o mesmo resultado.
+# Atualizadas automaticamente pelo Dependabot.
+-r requirements.txt
+-r tests/requirements.txt
+
+ruff==0.17.6
+bandit[toml]==1.9.4
+pip-audit==2.10.1
+yamllint==1.38.0
+actionlint-py==1.7.12.25
+# shellcheck: usado pelo actionlint para analisar os scripts dos workflows (já vem no runner Linux)
+shellcheck-py==0.11.0.1
+pre-commit==4.7.0

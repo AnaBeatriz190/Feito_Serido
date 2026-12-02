@@ -132,8 +132,33 @@ NEXT_ITEM_STATUS = {
 }
 
 BR_STATES = [
-    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
-    "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+    "AC",
+    "AL",
+    "AP",
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MT",
+    "MS",
+    "MG",
+    "PA",
+    "PB",
+    "PR",
+    "PE",
+    "PI",
+    "RJ",
+    "RN",
+    "RS",
+    "RO",
+    "RR",
+    "SC",
+    "SP",
+    "SE",
+    "TO",
 ]
 
 
@@ -172,7 +197,10 @@ def error_message(error: Exception, fallback: str = "Não foi possível concluir
         (r"user already registered", "Já existe uma conta com este e-mail. Entre ou recupere sua senha."),
         (r"password should be at least", "A senha precisa ter pelo menos 8 caracteres."),
         (r"same.*password|should be different", "A nova senha precisa ser diferente da anterior."),
-        (r"rate limit|too many requests|security purposes", "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."),
+        (
+            r"rate limit|too many requests|security purposes",
+            "Muitas tentativas seguidas. Aguarde um minuto e tente de novo.",
+        ),
         (r"unable to validate email|invalid.*email", "Informe um e-mail válido."),
         (r"weak.*password|pwned", "Escolha uma senha mais forte."),
     ]
@@ -237,10 +265,10 @@ def upload_images(client, user_id: str, files) -> list[str]:
         if not data:
             continue
         if len(data) > limit:
-            raise ImageError(f"A imagem \"{file.filename}\" passa de {limit // (1024 * 1024)} MB.")
+            raise ImageError(f'A imagem "{file.filename}" passa de {limit // (1024 * 1024)} MB.')
         mime = detect_image_type(data[:16])
         if not mime:
-            raise ImageError(f"\"{file.filename}\" não é uma imagem JPG, PNG ou WebP válida.")
+            raise ImageError(f'"{file.filename}" não é uma imagem JPG, PNG ou WebP válida.')
         path = f"{user_id}/{uuid.uuid4().hex}.{EXTENSIONS[mime]}"
         client.storage.from_(bucket).upload(path, data, {"content-type": mime, "cache-control": "31536000"})
         urls.append(client.storage.from_(bucket).get_public_url(path).rstrip("?"))

@@ -1,0 +1,104 @@
+# Build reutilizável: valida dependências, sobe a aplicação com gunicorn, faz o health check
+# e gera o pacote versionado (artefato). Chamado por deploy.yml e release.yml.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Branch, tag ou commit a empacotar"
+        type: string
+        default: ""
+    outputs:
+      version:
+        description: "Versão empacotada"
+        value: ${{ jobs.package.outputs.version }}
+      artifact:
+        description: "Nome do artefato gerado"
+        value: ${{ jobs.package.outputs.artifact }}
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  package:
+    name: Empacotar e testar inicialização
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      artifact: ${{ steps.version.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0  # necessário para identificar a tag da versão
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Identificar versão
+        id: version
+        run: |
+          # Tag exata (ex.: v1.2.0) ou "sha-<commit>" para builds fora de release
+          version="$(git describe --tags --exact-match 2>/dev/null || echo "sha-$(git rev-parse --short=12 HEAD)")"
+          if ! [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Versão inválida: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=feito-no-serido-$version" >> "$GITHUB_OUTPUT"
+          echo "Versão: $version"
+
+      - name: Instalar dependências de produção e checar conflitos
+        run: |
+          python -m venv .build-venv
+          .build-venv/bin/pip install -r requirements.txt
+          .build-venv/bin/pip check
+
+      - name: Teste de inicialização (gunicorn + health check)
+        env:
+          APP_ENV: test
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          FLASK_SECRET_KEY: build-smoke-test-somente-testes-chave-ficticia
+        run: |
+          .build-venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --daemon --pid gunicorn.pid app:app
+          python scripts/ci/health_check.py http://127.0.0.1:8000 \
+            --expect-version "$APP_VERSION" --attempts 10 --delay 1
+          kill "$(cat gunicorn.pid)"
+
+      - name: Gerar pacote
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ARTIFACT: ${{ steps.version.outputs.artifact }}
+        run: |
+          mkdir -p dist
+          # git archive inclui apenas arquivos versionados: .env e segredos locais nunca entram.
+          git archive --format=tar --prefix="$ARTIFACT/" -o "dist/$ARTIFACT.tar" HEAD \
+            app.py config.py core routes templates static requirements.txt supabase
+          mkdir -p "stage/$ARTIFACT"
+          echo "$VERSION" > "stage/$ARTIFACT/VERSION"
+          tar -rf "dist/$ARTIFACT.tar" -C stage "$ARTIFACT/VERSION"
+          gzip -9 "dist/$ARTIFACT.tar"
+          (cd dist && sha256sum "$ARTIFACT.tar.gz" > "$ARTIFACT.tar.gz.sha256")
+          {
+            echo "## Pacote gerado"
+            echo ""
+            echo "- Versão: \`$VERSION\`"
+            echo "- Commit: \`$(git rev-parse HEAD)\`"
+            echo "- SHA-256: \`$(cut -d' ' -f1 "dist/$ARTIFACT.tar.gz.sha256")\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ steps.version.outputs.artifact }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
