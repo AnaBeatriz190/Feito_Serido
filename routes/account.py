@@ -59,7 +59,8 @@ def _validate_register(form: dict) -> dict:
     if len(form["password"]) < MIN_PASSWORD:
         errors["password"] = f"A senha precisa ter pelo menos {MIN_PASSWORD} caracteres."
     elif form["password"] != form["password_confirm"]:
-        errors["password_confirm"] = "As senhas não coincidem."
+        # Falso positivo do Bandit (B105): é a mensagem de erro do campo, não uma senha.
+        errors["password_confirm"] = "As senhas não coincidem."  # noqa: S105  # nosec B105
     if form["role"] == "artisan":
         if len(form["store_name"]) < 2:
             errors["store_name"] = "Informe o nome da sua loja ou ateliê."
@@ -96,11 +97,13 @@ def register():
             if form["role"] == "artisan":
                 metadata.update(store_name=form["store_name"], city=form["city"], craft=form["craft"])
             try:
-                response = auth_client().auth.sign_up({
-                    "email": form["email"],
-                    "password": form["password"],
-                    "options": {"data": metadata, "email_redirect_to": _callback_url()},
-                })
+                response = auth_client().auth.sign_up(
+                    {
+                        "email": form["email"],
+                        "password": form["password"],
+                        "options": {"data": metadata, "email_redirect_to": _callback_url()},
+                    }
+                )
             except Exception as error:
                 flash(error_message(error), "error")
             else:
@@ -209,11 +212,14 @@ def profile():
                 if len(store_name) < 2:
                     errors["store_name"] = "Informe o nome da sua loja."
                     raise ValueError
-                client.rpc("become_artisan", {
-                    "p_store_name": store_name,
-                    "p_city": request.form.get("city", "").strip(),
-                    "p_craft": request.form.get("craft", "").strip(),
-                }).execute()
+                client.rpc(
+                    "become_artisan",
+                    {
+                        "p_store_name": store_name,
+                        "p_city": request.form.get("city", "").strip(),
+                        "p_craft": request.form.get("craft", "").strip(),
+                    },
+                ).execute()
                 load_profile()
                 flash("Sua loja está ativa! Cadastre seu primeiro produto.", "success")
                 return redirect(url_for("painel.product_new"))
@@ -243,7 +249,9 @@ def orders():
     rows = (
         user_client()
         .table("orders")
-        .select("id, code, status, total, created_at, delivery_method, order_items(product_name, product_image, quantity)")
+        .select(
+            "id, code, status, total, created_at, delivery_method, order_items(product_name, product_image, quantity)"
+        )
         .eq("buyer_id", user["id"])
         .order("created_at", desc=True)
         .limit(100)

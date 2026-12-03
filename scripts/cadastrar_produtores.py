@@ -117,8 +117,7 @@ PRODUCERS = [
                 "weight_g": 150,
                 "photo": "irandi-salame.jpg",
                 "description": (
-                    "Salame artesanal, aproximadamente 150 g.\n\n"
-                    "Produzido por Irandi Alimentos, de Alagoa Grande – PB."
+                    "Salame artesanal, aproximadamente 150 g.\n\nProduzido por Irandi Alimentos, de Alagoa Grande – PB."
                 ),
             },
             {
@@ -190,46 +189,47 @@ def main():
             admin.auth.admin.update_user_by_id(user.id, {"password": password})
             print(f"Loja já existe: {producer['store_name']}")
         else:
-            user = admin.auth.admin.create_user({
-                "email": producer["email"],
-                "password": password,
-                "email_confirm": True,
-                "user_metadata": {
-                    "full_name": producer["full_name"],
-                    "phone": producer["phone"],
-                    "role": "artisan",
-                    "store_name": producer["store_name"],
-                    "city": producer["city"],
-                    "craft": producer["craft"],
-                },
-            }).user
+            user = admin.auth.admin.create_user(
+                {
+                    "email": producer["email"],
+                    "password": password,
+                    "email_confirm": True,
+                    "user_metadata": {
+                        "full_name": producer["full_name"],
+                        "phone": producer["phone"],
+                        "role": "artisan",
+                        "store_name": producer["store_name"],
+                        "city": producer["city"],
+                        "craft": producer["craft"],
+                    },
+                }
+            ).user
             print(f"Loja criada: {producer['store_name']}")
 
         sb = store_client(producer["email"], password)
         sb.table("profiles").update({"bio": producer["bio"]}).eq("id", user.id).execute()
         category_id = sb.table("categories").select("id").eq("slug", "doces-sabores").single().execute().data["id"]
-        existing = {
-            row["name"]
-            for row in sb.table("products").select("name").eq("artisan_id", user.id).execute().data
-        }
+        existing = {row["name"] for row in sb.table("products").select("name").eq("artisan_id", user.id).execute().data}
         for product in producer["products"]:
             if product["name"] in existing:
                 print(f"  = já cadastrado: {product['name']}")
                 continue
             image_url = upload_photo(sb, user.id, product["photo"])
-            sb.table("products").insert({
-                "artisan_id": user.id,
-                "category_id": category_id,
-                "slug": unique_slug(product["name"]),
-                "name": product["name"],
-                "description": product["description"],
-                "price": product["price"],
-                "stock": DEFAULT_STOCK,
-                "made_to_order": False,
-                "weight_g": product["weight_g"],
-                "images": [image_url],
-                "status": "published",
-            }).execute()
+            sb.table("products").insert(
+                {
+                    "artisan_id": user.id,
+                    "category_id": category_id,
+                    "slug": unique_slug(product["name"]),
+                    "name": product["name"],
+                    "description": product["description"],
+                    "price": product["price"],
+                    "stock": DEFAULT_STOCK,
+                    "made_to_order": False,
+                    "weight_g": product["weight_g"],
+                    "images": [image_url],
+                    "status": "published",
+                }
+            ).execute()
             print(f"  + {product['name']} – R$ {product['price'].replace('.', ',')}")
         sb.auth.sign_out()
 

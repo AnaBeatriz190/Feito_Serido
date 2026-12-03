@@ -101,8 +101,7 @@ def product_page(slug):
     product = (
         client.table("products")
         .select(
-            "*, artisan:profiles!products_artisan_id_fkey(" + ARTISAN_FIELDS + "), "
-            "category:categories(id, slug, name)"
+            "*, artisan:profiles!products_artisan_id_fkey(" + ARTISAN_FIELDS + "), category:categories(id, slug, name)"
         )
         .eq("slug", slug)
         .maybe_single()
@@ -161,7 +160,9 @@ def artisans_page():
         .eq("role", "artisan")
     )
     if term:
-        request_ = request_.or_(f"store_name.ilike.*{term}*,full_name.ilike.*{term}*,craft.ilike.*{term}*,city.ilike.*{term}*")
+        request_ = request_.or_(
+            f"store_name.ilike.*{term}*,full_name.ilike.*{term}*,craft.ilike.*{term}*,city.ilike.*{term}*"
+        )
     artisans = request_.order("store_name").execute().data or []
     return render_template("public/artisans.html", artisans=artisans, query=term)
 

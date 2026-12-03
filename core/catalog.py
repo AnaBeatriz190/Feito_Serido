@@ -51,12 +51,7 @@ def search_products(
     exclude_id: str | None = None,
 ) -> tuple[list[dict], int]:
     per_page = per_page or current_app.config["PRODUCTS_PER_PAGE"]
-    request = (
-        public_client()
-        .table("products")
-        .select(PRODUCT_CARD_FIELDS, count="exact")
-        .eq("status", "published")
-    )
+    request = public_client().table("products").select(PRODUCT_CARD_FIELDS, count="exact").eq("status", "published")
     or_groups = []
     term = _sanitize_search(query)
     if term:

@@ -2,19 +2,24 @@
 Feito no Seridó — vitrine virtual de artesanato de Picuí e do Seridó paraibano.
 
 Execução local:  python app.py   (ou: flask --app app run --debug)
+Produção:        gunicorn app:app  (nunca "python app.py")
 """
 
+import os
 from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
+# Os testes definem FEITO_SKIP_DOTENV=1 para nunca carregar as credenciais reais do .env
+if os.getenv("FEITO_SKIP_DOTENV") != "1":
+    load_dotenv(BASE_DIR / ".env")
 
 from flask import Flask, flash, redirect, render_template, request  # noqa: E402
 from flask_wtf.csrf import CSRFError, CSRFProtect  # noqa: E402
 from postgrest.exceptions import APIError  # noqa: E402
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
 from config import Config  # noqa: E402
 from core import cart, helpers  # noqa: E402
@@ -26,15 +31,37 @@ from routes import register_blueprints  # noqa: E402
 csrf = CSRFProtect()
 
 
+class InsecureConfigurationError(RuntimeError):
+    """Configuração insegura para homologação/produção: o servidor não deve iniciar."""
+
+
+def _check_deployed_config(app: Flask) -> None:
+    """Em homologação/produção, recusa iniciar com configuração insegura."""
+    if app.config.get("APP_ENV") not in ("staging", "production"):
+        return
+    problems = []
+    if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
+        problems.append("FLASK_SECRET_KEY não definida")
+    if not app.config.get("SESSION_COOKIE_SECURE"):
+        problems.append("SESSION_COOKIE_SECURE precisa ser true (HTTPS)")
+    if problems:
+        raise InsecureConfigurationError(
+            f"Configuração insegura para APP_ENV={app.config['APP_ENV']}: " + "; ".join(problems)
+        )
+
+
 def create_app(config_class: type = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
     csrf.init_app(app)
+    _check_deployed_config(app)
+
+    if app.config.get("TRUST_PROXY"):
+        # Faz url_for(_external=True) gerar https:// atrás do proxy da hospedagem
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
-        app.logger.warning(
-            "FLASK_SECRET_KEY não definida no .env: as sessões serão perdidas a cada reinício."
-        )
+        app.logger.warning("FLASK_SECRET_KEY não definida no .env: as sessões serão perdidas a cada reinício.")
 
     register_blueprints(app)
     _register_template_helpers(app)
@@ -121,4 +148,5 @@ def _register_error_handlers(app: Flask) -> None:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # O depurador do Werkzeug permite executar código: só no ambiente de desenvolvimento.
+    app.run(debug=app.config["APP_ENV"] == "development")

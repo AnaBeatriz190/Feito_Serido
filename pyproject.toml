@@ -1,0 +1,76 @@
+# Configuração das ferramentas de qualidade. As dependências ficam nos requirements*.txt.
+# Documentação: docs/CI_CD.md
+
+# ---------------------------------------------------------------- Ruff (lint + formatação)
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = ["scripts/fotos"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes: nomes indefinidos, imports não usados
+    "I",        # ordenação de imports
+    "B",        # bugbear: armadilhas comuns
+    "UP",       # sintaxe moderna para a versão alvo
+    "C4",       # compreensões
+    "SIM",      # simplificações
+    "S",        # regras de segurança (equivalentes ao Bandit)
+    "PLE",      # pylint: erros
+    "PLW",      # pylint: avisos
+    "RUF",      # regras do próprio Ruff
+]
+ignore = [
+    # Textos em português usam travessão (–) e sinal de multiplicação (×) de propósito.
+    "RUF001", "RUF002", "RUF003",
+    # dict(chave=valor) é tão legível quanto {"chave": valor}.
+    "C408",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Testes usam assert e credenciais claramente fictícias.
+"tests/**" = ["S101", "S105", "S106"]
+"integration_tests/**" = ["S101"]
+# O conftest precisa isolar o ambiente antes de importar a aplicação.
+"tests/conftest.py" = ["E402"]
+# Chama apenas o executável "git" com argumentos fixos, sem shell.
+"scripts/ci/check_secrets.py" = ["S603", "S607"]
+# Dados de traçado SVG: linhas longas por natureza.
+"core/icons.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "config", "core", "routes", "conftest"]
+# A pasta supabase/ (schema SQL) não é o pacote Python "supabase".
+known-third-party = ["supabase"]
+
+[tool.ruff.format]
+line-ending = "auto"   # LF no Linux (CI) e CRLF no Windows (core.autocrlf)
+
+# ---------------------------------------------------------------- Bandit (segurança)
+[tool.bandit]
+exclude_dirs = [".venv", "tests", "integration_tests"]
+
+# ---------------------------------------------------------------- Cobertura
+[tool.coverage.run]
+# Mede apenas o código da aplicação: app.py, config.py, core/ e routes/.
+source = ["."]
+omit = ["tests/*", "integration_tests/*", "scripts/*", ".venv/*", "*/__pycache__/*"]
+# Caminhos relativos à raiz (ex.: routes/shop.py) nos relatórios, iguais no Windows e no Linux
+relative_files = true
+
+[tool.coverage.report]
+# Mínimo exigido pelo CI. Valor inicial próximo da cobertura real (75,43% em 30/11/2026).
+# Plano: subir progressivamente até 90% (ver docs/CI_CD.md, "Meta de cobertura").
+# Nunca reduzir para fazer a pipeline passar.
+fail_under = 75
+precision = 2
+show_missing = true
+skip_covered = true
+exclude_also = ['if __name__ == "__main__":']
+
+[tool.coverage.html]
+directory = "reports/htmlcov"
+
+[tool.coverage.xml]
+output = "reports/coverage.xml"

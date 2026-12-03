@@ -1,0 +1,51 @@
+# Atualização automática de dependências (Pull Requests semanais, agrupados para reduzir ruído).
+# Cada PR passa pelo CI e pela segurança antes do merge. Correções de segurança chegam fora do agendamento.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: "/"  # requirements.txt e requirements-dev.txt
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      producao:
+        patterns: ["Flask*", "python-dotenv", "supabase*", "gunicorn"]
+        update-types: [minor, patch]
+      ferramentas:
+        patterns: ["ruff", "bandit*", "pip-audit", "yamllint", "actionlint-py", "shellcheck-py", "pre-commit"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: "/tests"  # tests/requirements.txt
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(testes)"
+    groups:
+      testes:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

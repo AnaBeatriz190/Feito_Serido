@@ -52,9 +52,7 @@ PATHS = {
 
 def icon(name: str, cls: str = "", label: str | None = None) -> Markup:
     path = PATHS.get(name, PATHS["info"])
-    classes = f"icon {cls}".strip()
-    if label:
-        a11y = f'role="img" aria-label="{escape(label)}"'
-    else:
-        a11y = 'aria-hidden="true" focusable="false"'
-    return Markup(f'<svg class="{classes}" viewBox="0 0 24 24" {a11y}>{path}</svg>')
+    classes = escape(f"icon {cls}".strip())
+    a11y = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true" focusable="false"'
+    # Seguro: "path" vem do dicionário fixo PATHS acima; classe e rótulo são escapados.
+    return Markup(f'<svg class="{classes}" viewBox="0 0 24 24" {a11y}>{path}</svg>')  # noqa: S704  # nosec B704
