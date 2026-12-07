@@ -7,19 +7,27 @@ import os
 # - remove credenciais que estejam definidas no ambiente (ex.: terminal com variáveis exportadas).
 os.environ["FEITO_SKIP_DOTENV"] = "1"
 os.environ["APP_ENV"] = "test"
-SENSITIVE_ENV_VARS = (
+ISOLATED_ENV_VARS = (
     "SUPABASE_URL",
     "SUPABASE_PUBLISHABLE_KEY",
     "SUPABASE_SECRET_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_ACCESS_TOKEN",
+    "SUPABASE_DB_PASSWORD",
+    "SUPABASE_DB_URL",
+    "SUPABASE_JWT_SECRET",
+    "DATABASE_URL",
+    "PGPASSWORD",
     "SUPABASE_ANON_KEY",
     "SUPABASE_JWKS_URL",
+    "STAGING_PROJECT_REF",
+    "PRODUCTION_PROJECT_REF",
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     "FLASK_SECRET_KEY",
     "SECRET_KEY",
 )
-for _name in SENSITIVE_ENV_VARS:
+for _name in ISOLATED_ENV_VARS:
     os.environ.pop(_name, None)
 
 import time

@@ -19,7 +19,20 @@ import base64
 import json
 import os
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from config import (  # noqa: E402
+    AppEnvironmentError,
+    EnvironmentConfigurationError,
+    require_app_environment,
+    validate_supabase_project_identity,
+    web_admin_credential_names,
+)
 
 ENVIRONMENTS = ("development", "staging", "production")
 TRUE_VALUES = {"1", "true", "yes", "on", "sim"}
@@ -47,6 +60,20 @@ def validate(env: dict[str, str], environment: str) -> tuple[list[str], list[str
     """Retorna (erros, avisos). Mensagens citam apenas nomes de variáveis."""
     problems: list[str] = []
     notes: list[str] = []
+    required_problems: list[str] = []
+    environment = environment.strip().lower()
+    if environment not in ENVIRONMENTS:
+        required_problems.append("Ambiente de validação inválido")
+
+    try:
+        configured_environment = require_app_environment(env.get("APP_ENV"))
+    except AppEnvironmentError as error:
+        configured_environment = ""
+        required_problems.append(str(error))
+    if configured_environment and configured_environment != environment:
+        required_problems.append(
+            f"APP_ENV={configured_environment} não corresponde ao ambiente {environment}"
+        )
 
     def get(*names: str) -> str:
         return next((env[n].strip() for n in names if env.get(n, "").strip()), "")
@@ -71,10 +98,25 @@ def validate(env: dict[str, str], environment: str) -> tuple[list[str], list[str
         problems.append("FLASK_SECRET_KEY fraca: use pelo menos 32 caracteres aleatórios")
 
     if environment in ("staging", "production"):
+        expected_ref_name = (
+            "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
+        )
+        try:
+            validate_supabase_project_identity(
+                environment,
+                url,
+                expected_project_ref=get(expected_ref_name),
+            )
+        except EnvironmentConfigurationError as error:
+            problems.append(str(error))
+
         # Em desenvolvimento ela pode existir no .env para os scripts administrativos (scripts/).
-        if get("SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
+        admin_credentials = web_admin_credential_names(env)
+        if admin_credentials:
             problems.append(
-                "SUPABASE_SECRET_KEY definida no servidor web: ela ignora o RLS; use-a só em scripts administrativos"
+                "Credencial administrativa definida no servidor web "
+                f"({', '.join(admin_credentials)}): ela ignora o RLS; "
+                "use-a só em scripts administrativos"
             )
         if get("SESSION_COOKIE_SECURE").lower() not in TRUE_VALUES:
             problems.append("SESSION_COOKIE_SECURE precisa ser true (cookies só via HTTPS)")
@@ -83,13 +125,10 @@ def validate(env: dict[str, str], environment: str) -> tuple[list[str], list[str
             problems.append("APP_URL não definida (endereço público usado no health check)")
         elif not _https(app_url):
             problems.append("APP_URL precisa usar https://")
-        app_env = get("APP_ENV")
-        if app_env and app_env != environment:
-            problems.append(f"APP_ENV={app_env} não corresponde ao ambiente {environment}")
-        return problems, notes
+        return required_problems + problems, notes
 
     # development: os problemas viram avisos
-    return [], problems
+    return required_problems, problems
 
 
 def _load_env_file(path: str) -> dict[str, str]:

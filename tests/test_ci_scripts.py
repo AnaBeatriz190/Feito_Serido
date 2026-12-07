@@ -96,7 +96,8 @@ def test_current_repository_passes_policy():
 @pytest.fixture
 def prod_env():
     return {
-        "SUPABASE_URL": "https://projeto-ficticio.supabase.co",
+        "SUPABASE_URL": "https://productionref1234567.supabase.co",
+        "PRODUCTION_PROJECT_REF": "productionref1234567",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_FICTICIA",
         "FLASK_SECRET_KEY": "f" * 64,
         "SESSION_COOKIE_SECURE": "true",
@@ -107,6 +108,20 @@ def prod_env():
 
 def test_valid_production_config(prod_env):
     assert check_config.validate(prod_env, "production") == ([], [])
+
+
+def test_valid_staging_config():
+    staging_env = {
+        "APP_ENV": "staging",
+        "STAGING_PROJECT_REF": "stagingref1234567890",
+        "SUPABASE_URL": "https://stagingref1234567890.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_FICTICIA",
+        "FLASK_SECRET_KEY": "s" * 64,
+        "SESSION_COOKIE_SECURE": "true",
+        "APP_URL": "https://staging.example.invalid",
+    }
+
+    assert check_config.validate(staging_env, "staging") == ([], [])
 
 
 @pytest.mark.parametrize(
@@ -120,6 +135,8 @@ def test_valid_production_config(prod_env):
         ({"APP_URL": "http://loja.example.invalid"}, "APP_URL precisa usar https"),
         ({"SUPABASE_URL": "http://projeto.supabase.co"}, "SUPABASE_URL precisa usar https"),
         ({"APP_ENV": "staging"}, "não corresponde"),
+        ({"PRODUCTION_PROJECT_REF": ""}, "PRODUCTION_PROJECT_REF"),
+        ({"SUPABASE_URL": "https://productionref1234567.attacker.invalid"}, "não corresponde"),
     ],
 )
 def test_invalid_production_config(prod_env, changes, message):
@@ -133,8 +150,21 @@ def test_anon_jwt_is_accepted_as_publishable(prod_env):
 
 
 def test_development_only_warns():
-    errors, warnings = check_config.validate({}, "development")
+    errors, warnings = check_config.validate({"APP_ENV": "development"}, "development")
     assert errors == [] and any("SUPABASE_URL" in w for w in warnings)
+
+
+def test_checker_requires_app_env_even_for_development():
+    errors, _ = check_config.validate({}, "development")
+    assert any("APP_ENV deve ser definido" in error for error in errors)
+
+
+def test_checker_rejects_privileged_key_under_publishable_name(prod_env):
+    errors, _ = check_config.validate(
+        {**prod_env, "SUPABASE_PUBLISHABLE_KEY": _jwt("service_role")},
+        "production",
+    )
+    assert any("chave SECRETA" in error for error in errors)
 
 
 def test_config_output_never_shows_values(prod_env, monkeypatch, capsys):

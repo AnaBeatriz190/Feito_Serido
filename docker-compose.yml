@@ -4,6 +4,17 @@ services:
     container_name: feito-no-serido-web
     ports:
       - "5000:5000"
+    environment:
+      APP_ENV: "${APP_ENV:?Set APP_ENV explicitly (development, staging, or production)}"
     env_file:
       - .env
+    command:
+      - sh
+      - -c
+      - >-
+        if [ "$APP_ENV" != "development" ]; then
+          echo 'docker compose with .env is restricted to local Development; use injected variables for Staging/Production.' >&2;
+          exit 1;
+        fi;
+        exec gunicorn --bind "0.0.0.0:${PORT:-5000}" app:app
     restart: unless-stopped
