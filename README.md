@@ -93,6 +93,8 @@ pytest --cov                          # com relatório de cobertura (mínimo exi
 
 Os testes não acessam o Supabase real: o `tests/conftest.py` não carrega o `.env`, bloqueia qualquer conexão e usa dados simulados.
 
+A opção Mercado Pago (teste), isolada do registro de pedidos e do estoque, usa os produtos do catálogo pelo carrinho/checkout normal em Staging. Configuração e limitações: [`docs/MERCADO_PAGO_DEMO.md`](docs/MERCADO_PAGO_DEMO.md).
+
 A suíte SQL real de concorrência fica fora do pytest padrão e do CI. Ela cria e limpa fixtures em um PostgreSQL **Staging explicitamente validado**; pré-requisitos, validação Direct/Session Pooler e execução manual estão em [`staging_tests/README.md`](staging_tests/README.md). Os testes unitários de preflight em `tests/` usam somente dados falsos e conexões simuladas.
 
 ### 6. CI/CD

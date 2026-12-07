@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Demonstração Mercado Pago · {{ site_name }}{% endblock %}
+
+{% block main %}
+  <section>
+    <div class="container">
+      <h1>Checkout Pro — ambiente de teste</h1>
+      <p>Para testar, use produtos do catálogo pelo fluxo normal: adicione itens ao carrinho, avance para o checkout e selecione Mercado Pago (teste).</p>
+      <a class="btn btn-primary" href="{{ url_for('public.catalog_page') }}">Explorar produtos</a>
+      <a class="btn" href="{{ url_for('shop.cart_page') }}">Ver carrinho</a>
+    </div>
+  </section>
+{% endblock %}

@@ -102,15 +102,29 @@
 
       <section class="form-section">
         <h2>Pagamento</h2>
-        <p>Nada é cobrado agora. Você paga direto à artesã depois que ela confirmar o pedido.</p>
+        {% if mercadopago_test_enabled %}
+          <p>Os meios manuais seguem sem cobrança online. Mercado Pago (teste) abre apenas o ambiente sandbox e não registra pedido.</p>
+        {% else %}
+          <p>Nada é cobrado agora. Você paga direto à artesã depois que ela confirmar o pedido.</p>
+        {% endif %}
         <div class="choice-grid">
-          {% for value, label in PAYMENT_METHODS.items() %}
-            <label class="choice">
-              <input type="radio" name="payment_method" value="{{ value }}" {{ "checked" if form.payment_method == value }}>
-              <span><strong>{{ label }}</strong>
-                <span>{{ {"pix": "Chave enviada pela artesã no WhatsApp.", "cash": "Na retirada ou entrega.", "card": "Se a artesã tiver maquininha."}[value] }}</span></span>
-            </label>
+          {% for value, label in payment_methods.items() %}
+            {% if value != "mercadopago_test" or cart.groups|length == 1 %}
+              <label class="choice">
+                <input type="radio" name="payment_method" value="{{ value }}" {{ "checked" if form.payment_method == value }}>
+                <span><strong>{{ label }}</strong>
+                  {% if value == "mercadopago_test" %}
+                    <span>Checkout de teste. Nenhum pedido será criado ou confirmado.</span>
+                  {% else %}
+                    <span>{{ {"pix": "Chave enviada pela artesã no WhatsApp.", "cash": "Na retirada ou entrega.", "card": "Se a artesã tiver maquininha."}[value] }}</span>
+                  {% endif %}
+                </span>
+              </label>
+            {% endif %}
           {% endfor %}
+          {% if mercadopago_test_enabled and cart.groups|length > 1 %}
+            <p class="muted" role="note">Mercado Pago (teste) não está disponível para carrinhos com produtos de várias artesãs. Use um meio manual ou deixe produtos de uma única artesã no carrinho.</p>
+          {% endif %}
         </div>
         {{ field_error(errors, 'payment_method') }}
       </section>

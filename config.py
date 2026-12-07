@@ -368,6 +368,7 @@ class Config:
     APP_VERSION = _app_version()
     # Atrás de um proxy reverso com HTTPS (a maioria das hospedagens), ative TRUST_PROXY=1
     TRUST_PROXY = _flag("TRUST_PROXY", default=False)
+    MERCADOPAGO_TEST_DEMO_ENABLED = _flag("MERCADOPAGO_TEST_DEMO_ENABLED", default=False)
 
     SECRET_KEY = _env("FLASK_SECRET_KEY", "SECRET_KEY")
     SECRET_KEY_IS_EPHEMERAL = not SECRET_KEY
