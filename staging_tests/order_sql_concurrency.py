@@ -194,31 +194,30 @@ class Scenario:
             ).fetchone()[0]
 
     def cleanup(self) -> None:
-        with _connect(self.database.dsn, f"{self.prefix}-cleanup") as connection:
-            with connection.transaction():
-                for order_id, marker in self.owned_orders.items():
-                    connection.execute(
-                        """
+        with _connect(self.database.dsn, f"{self.prefix}-cleanup") as connection, connection.transaction():
+            for order_id, marker in self.owned_orders.items():
+                connection.execute(
+                    """
                         DELETE FROM public.orders
                         WHERE id = %s::uuid
                           AND buyer_id = %s::uuid
                           AND notes = %s
                         """,
-                        (order_id, self.database.buyer_id, marker),
-                    )
-                if self.product_ids:
-                    connection.execute(
-                        """
+                    (order_id, self.database.buyer_id, marker),
+                )
+            if self.product_ids:
+                connection.execute(
+                    """
                         SELECT id FROM public.products
                         WHERE id = ANY(%s::uuid[])
                           AND artisan_id = %s::uuid
                         ORDER BY id
                         FOR UPDATE
                         """,
-                        (self.product_ids, self.database.artisan_id),
-                    ).fetchall()
-                    deleted_products = connection.execute(
-                        """
+                    (self.product_ids, self.database.artisan_id),
+                ).fetchall()
+                deleted_products = connection.execute(
+                    """
                         DELETE FROM public.products AS p
                         WHERE p.id = ANY(%s::uuid[])
                           AND p.artisan_id = %s::uuid
@@ -236,13 +235,13 @@ class Scenario:
                           )
                         RETURNING p.id
                         """,
-                        (self.product_ids, self.database.artisan_id),
-                    ).fetchall()
-                    if len(deleted_products) != len(self.product_ids):
-                        raise RuntimeError(
-                            "Limpeza interrompida: produto de teste ausente ou referenciado "
-                            "por outro registro; nenhum dado foi removido."
-                        )
+                    (self.product_ids, self.database.artisan_id),
+                ).fetchall()
+                if len(deleted_products) != len(self.product_ids):
+                    raise RuntimeError(
+                        "Limpeza interrompida: produto de teste ausente ou referenciado "
+                        "por outro registro; nenhum dado foi removido."
+                    )
 
 
 def _read_database_dsn() -> str:
@@ -355,14 +354,13 @@ def _execute_action(
     scenario: Scenario | None = None,
 ) -> SqlOutcome:
     try:
-        with _connect(dsn, action.name) as connection:
-            with connection.transaction():
-                _set_actor(connection, action.actor_id)
-                row = connection.execute(
-                    action.statement,
-                    action.parameters,
-                ).fetchone()
-                value = row[0] if row else None
+        with _connect(dsn, action.name) as connection, connection.transaction():
+            _set_actor(connection, action.actor_id)
+            row = connection.execute(
+                action.statement,
+                action.parameters,
+            ).fetchone()
+            value = row[0] if row else None
         if scenario is not None and action.order_marker is not None:
             if value is None:
                 raise AssertionError("place_order não retornou o ID do pedido criado.")
@@ -412,11 +410,10 @@ def _row_lock_available(
     parameters: tuple[Any, ...],
 ) -> bool:
     try:
-        with _connect(dsn, application_name) as connection:
-            with connection.transaction():
-                row = connection.execute(statement, parameters).fetchone()
-                if row is None:
-                    raise AssertionError("A sonda de lock não encontrou o registro de teste.")
+        with _connect(dsn, application_name) as connection, connection.transaction():
+            row = connection.execute(statement, parameters).fetchone()
+            if row is None:
+                raise AssertionError("A sonda de lock não encontrou o registro de teste.")
         return True
     except LockNotAvailable:
         return False
@@ -758,23 +755,22 @@ def test_refresh_order_status_recomputes_state_from_items(scenario: Scenario):
     )
     assert confirmed.succeeded
 
-    with _connect(scenario.database.dsn, f"{scenario.prefix}-refresh") as connection:
-        with connection.transaction():
-            changed = connection.execute(
-                """
+    with _connect(scenario.database.dsn, f"{scenario.prefix}-refresh") as connection, connection.transaction():
+        changed = connection.execute(
+            """
                 UPDATE public.orders
                 SET status = 'pending'
                 WHERE id = %s::uuid
                   AND buyer_id = %s::uuid
                   AND notes = %s
                 """,
-                (order_id, scenario.database.buyer_id, scenario.order_markers[0]),
-            )
-            assert changed.rowcount == 1
-            connection.execute(
-                "SELECT public.refresh_order_status(%s::uuid)",
-                (order_id,),
-            )
+            (order_id, scenario.database.buyer_id, scenario.order_markers[0]),
+        )
+        assert changed.rowcount == 1
+        connection.execute(
+            "SELECT public.refresh_order_status(%s::uuid)",
+            (order_id,),
+        )
 
     status, item_statuses = _assert_order_status_matches_items(scenario, order_id)
     assert status == "confirmed"

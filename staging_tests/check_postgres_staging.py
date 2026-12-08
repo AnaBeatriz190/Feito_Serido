@@ -154,8 +154,7 @@ def validate_environment(
     if selected_environment != "staging":
         raise PreflightError("Defina APP_ENV=staging; este script recusa Production.")
 
-    from config import EnvironmentConfigurationError
-    from config import load_staging_connection_config
+    from config import EnvironmentConfigurationError, load_staging_connection_config
 
     try:
         settings = load_staging_connection_config(environ=environ, project_dir=project_dir)

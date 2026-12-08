@@ -5,8 +5,9 @@ import json
 import os
 import re
 import secrets
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping, TypedDict
+from typing import TypedDict
 from urllib.parse import urlsplit
 
 from dotenv import dotenv_values

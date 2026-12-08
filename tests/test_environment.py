@@ -11,7 +11,6 @@ from app import InsecureConfigurationError, create_app
 from config import (
     AppEnvironmentError,
     Config,
-    EnvironmentConfigurationError,
     require_app_environment,
 )
 from conftest import ISOLATED_ENV_VARS
