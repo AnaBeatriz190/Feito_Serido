@@ -118,7 +118,7 @@ def test_admin_loader_does_not_fall_back_to_generic_dotenv(tmp_path):
         encoding="utf-8",
     )
 
-    with pytest.raises(EnvironmentConfigurationError, match=".env.staging"):
+    with pytest.raises(EnvironmentConfigurationError, match=r".env.staging"):
         load_admin_environment_config(
             environ={"APP_ENV": "staging"},
             project_dir=tmp_path,

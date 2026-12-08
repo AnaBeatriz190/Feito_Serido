@@ -125,7 +125,7 @@ def _create_preference(items: list[dict], access_token: str) -> dict | None:
     )
     try:
         # This is a fixed HTTPS endpoint, not a URL supplied by the request.
-        with urlopen(api_request, timeout=10) as response:  # noqa: S310
+        with urlopen(api_request, timeout=10) as response:  # noqa: S310  # nosec B310
             if response.status not in (200, 201):
                 return None
             result = json.loads(response.read())

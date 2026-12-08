@@ -56,7 +56,7 @@ exclude_dirs = [".venv", "tests", "integration_tests", "staging_tests"]
 [tool.coverage.run]
 # Mede apenas o código da aplicação: app.py, config.py, core/ e routes/.
 source = ["."]
-omit = ["tests/*", "integration_tests/*", "scripts/*", ".venv/*", "*/__pycache__/*"]
+omit = ["tests/*", "integration_tests/*", "staging_tests/*", "scripts/*", ".venv/*", "*/__pycache__/*"]
 # Caminhos relativos à raiz (ex.: routes/shop.py) nos relatórios, iguais no Windows e no Linux
 relative_files = true
 
