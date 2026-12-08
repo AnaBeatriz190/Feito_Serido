@@ -37,6 +37,8 @@ Além de seu propósito comercial, o projeto é desenvolvido como atividade aval
    - **Site URL:** `http://127.0.0.1:5000`
    - **Redirect URLs:** `http://127.0.0.1:5000/conta/callback` (e o endereço de produção, quando houver)
 
+[`supabase/proposals/PROPOSTA_NAO_EXECUTADA_20261201_ordem_de_bloqueios.sql`](supabase/proposals/PROPOSTA_NAO_EXECUTADA_20261201_ordem_de_bloqueios.sql) é uma proposta não aplicada, fora das migrations e não incorporada ao `schema.sql`. O esquema local não confirma o estado de nenhum banco remoto.
+
 ### 3. Aplicação
 
 ```bash
@@ -44,17 +46,42 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env      # preencha com as chaves do seu projeto Supabase
+```
+
+Selecione o ambiente explicitamente antes de iniciar. Para desenvolvimento local:
+
+```powershell
+$env:APP_ENV = "development"
+python app.py
+```
+
+```bash
+export APP_ENV=development
 python app.py             # abre em http://127.0.0.1:5000
 ```
 
+O Docker Compose usa o `.env` local e é restrito a Development:
+
+```powershell
+$env:APP_ENV = "development"
+docker compose up --build
+```
+
+Para Staging e Production, execute a imagem com `APP_ENV`, credenciais públicas necessárias e a referência esperada do projeto injetadas pelo ambiente de hospedagem. Defina `STAGING_PROJECT_REF` em Staging e `PRODUCTION_PROJECT_REF` em Production, conferindo cada valor no painel do projeto correspondente. A aplicação valida localmente se a URL é exatamente `https://<referência>.supabase.co`; não deriva a referência esperada da URL. A imagem inicia com Gunicorn e não carrega `.env`; nunca coloque credenciais nela.
+
 ### 4. Dados de demonstração (opcional)
 
-```bash
-python scripts/seed_demo.py              # cria 3 lojas, 9 produtos e uma compradora
-python scripts/seed_demo.py --remover    # remove tudo que foi criado pelo script
+`seed_demo.py` é restrito a Staging e recusa Production, inclusive com qualquer opção de autorização. Forneça `APP_ENV=staging`, `STAGING_PROJECT_REF` e as três configurações Supabase (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`) por variáveis de ambiente completas ou por um `.env.staging` local que declare o ambiente e a referência esperada. Se qualquer configuração administrativa já estiver injetada, o script usa exclusivamente as variáveis injetadas e não combina valores com arquivos; nesse caso, injete o conjunto completo, incluindo a URL e a referência.
+
+```powershell
+$env:APP_ENV = "staging"
+python scripts/seed_demo.py             # cria 3 lojas, 9 produtos e uma compradora
+python scripts/seed_demo.py --remover   # remove tudo que foi criado pelo script
 ```
 
 As contas de demonstração usam e-mails `@demo.feitonoserido.local`; a senha é exibida ao final do script.
+
+O cadastro de produtores reais também exige Staging ou Production explícitos. Em Production, a operação exige `--allow-production-writes`; revise o destino e obtenha autorização operacional antes de usar essa opção.
 
 ### 5. Testes automatizados
 
@@ -65,6 +92,10 @@ pytest --cov                          # com relatório de cobertura (mínimo exi
 ```
 
 Os testes não acessam o Supabase real: o `tests/conftest.py` não carrega o `.env`, bloqueia qualquer conexão e usa dados simulados.
+
+A opção Mercado Pago (teste), isolada do registro de pedidos e do estoque, usa os produtos do catálogo pelo carrinho/checkout normal em Staging. Configuração e limitações: [`docs/MERCADO_PAGO_DEMO.md`](docs/MERCADO_PAGO_DEMO.md).
+
+A suíte SQL real de concorrência fica fora do pytest padrão e do CI. Ela cria e limpa fixtures em um PostgreSQL **Staging explicitamente validado**; pré-requisitos, validação Direct/Session Pooler e execução manual estão em [`staging_tests/README.md`](staging_tests/README.md). Os testes unitários de preflight em `tests/` usam somente dados falsos e conexões simuladas.
 
 ### 6. CI/CD
 
@@ -92,7 +123,7 @@ Documentação completa (ambientes, Secrets, proteção de branches, deploy, rol
 
 ```text
 app.py              # cria a aplicação Flask, filtros de template e tratamento de erros
-config.py           # configuração lida do .env
+config.py           # seleção isolada da configuração por ambiente
 core/               # serviços: Supabase, sessão/login, carrinho, catálogo, utilitários, ícones
 routes/             # rotas: public (vitrine), shop (carrinho/checkout), account (conta), painel (artesã)
 templates/          # páginas Jinja (base.html + macros.html + uma pasta por área)
@@ -101,6 +132,8 @@ supabase/schema.sql # banco de dados completo com RLS
 scripts/            # cadastro de produtores, dados de demonstração e scripts de CI (scripts/ci/)
 tests/              # testes automatizados com mocks (pytest)
 integration_tests/  # testes contra o Supabase de homologação (manuais)
+staging_tests/      # regressão concorrente SQL para execução manual em Staging
+supabase/proposals/ # propostas SQL não aplicadas, fora das migrations
 .github/            # workflows do GitHub Actions, Dependabot e template de PR
 docs/               # documentação técnica (CI_CD.md)
 pyproject.toml      # configuração do Ruff, Bandit e cobertura

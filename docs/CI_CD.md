@@ -203,6 +203,8 @@ A pasta `integration_tests/` tem testes que acessam um **projeto Supabase exclus
 
 Os testes atuais verificam o RLS para visitantes e são somente leitura (as tentativas de escrita **devem** ser bloqueadas). O `integration_tests/README.md` lista os próximos testes recomendados: RLS com usuários autenticados, funções de pedido, transições de status, idempotência das migrations e integridade dos dados.
 
+O harness de concorrência SQL em `staging_tests/order_sql_concurrency.py` é executado somente por comando manual, conforme `staging_tests/README.md`; não é coletado pelo `pytest` padrão nem executado pelos workflows. Ele pode criar e limpar fixtures e exige validação explícita do projeto Staging. `tests/test_staging_postgres_preflight.py` é uma suíte simulada separada: valida os bloqueios de ambiente/URI sem abrir conexão.
+
 > **Nunca rode migrations, o `seed_demo.py` ou testes de integração contra o banco de produção.** Mudanças no `supabase/schema.sql` devem ser aplicadas e testadas primeiro no projeto de homologação.
 
 ## 8. Segurança
@@ -229,9 +231,11 @@ Os testes atuais verificam o RLS para visitantes e são somente leitura (as tent
 
 | Ambiente | Onde roda | Banco | Credenciais |
 |---|---|---|---|
-| **Development** | Computador de cada desenvolvedor | Supabase de desenvolvimento ou de homologação | `.env` local (nunca versionado) |
-| **Staging** | Hospedagem de homologação | **Projeto Supabase de homologação** (separado) | Ambiente `staging` do GitHub |
-| **Production** | Hospedagem usada pelos clientes | **Projeto Supabase de produção** (o atual, com os produtos reais) | Ambiente `production` do GitHub |
+| **Development** | Computador de cada desenvolvedor | Supabase de desenvolvimento ou de homologação | `APP_ENV=development` e `.env` local (nunca versionado) |
+| **Staging** | Hospedagem de homologação | **Projeto Supabase de homologação** (separado) | `APP_ENV=staging`, `STAGING_PROJECT_REF` e ambiente `staging` do GitHub |
+| **Production** | Hospedagem usada pelos clientes | **Projeto Supabase de produção** (o atual, com os produtos reais) | `APP_ENV=production`, `PRODUCTION_PROJECT_REF` e ambiente `production` do GitHub |
+
+`APP_ENV` é obrigatório: a aplicação e `check_config.py` recusam variável ausente ou inválida. Em Staging e Production, configure também a referência esperada independente da URL (`STAGING_PROJECT_REF` ou `PRODUCTION_PROJECT_REF`). A validação aceita somente `https://<referência>.supabase.co` e não deriva a referência da própria URL. Configure os valores a partir do painel do projeto correto; não reutilize a referência de outro ambiente. O pipeline de testes/build define `APP_ENV=test`. O Compose local lê `.env` e recusa qualquer ambiente diferente de Development; Staging/Production usam a imagem com variáveis injetadas, sem arquivo `.env` dentro do contêiner.
 
 > Recomendação: crie um segundo projeto no Supabase para homologação (o plano gratuito permite dois projetos ativos) e aplique nele o `supabase/schema.sql`. Assim, testes e experimentos nunca tocam os dados dos clientes.
 
@@ -240,11 +244,11 @@ Os testes atuais verificam o RLS para visitantes e são somente leitura (as tent
 GitHub → **Settings → Environments → New environment**:
 
 **`staging`**
-- Variables: `SUPABASE_URL` (URL do projeto de homologação), `APP_URL` (endereço público da homologação) e `DEPLOY_ENABLED` (`false` até existir hospedagem)
+- Variables: `SUPABASE_URL` (URL do projeto de homologação), `STAGING_PROJECT_REF` (referência independente do projeto), `APP_URL` (endereço público da homologação) e `DEPLOY_ENABLED` (`false` até existir hospedagem)
 - Secrets: `SUPABASE_PUBLISHABLE_KEY` (chave publishable da homologação) e `FLASK_SECRET_KEY` (gere com `python -c "import secrets; print(secrets.token_hex(32))"`)
 
 **`production`**
-- Mesmas Variables e Secrets, com os valores de produção (outra `FLASK_SECRET_KEY`, diferente da de homologação)
+- Mesmas Variables e Secrets, com os valores de produção e `PRODUCTION_PROJECT_REF` independente de Staging (outra `FLASK_SECRET_KEY`, diferente da de homologação)
 - **Required reviewers:** marque as pessoas autorizadas a aprovar publicações
 - **Prevent self-review:** ativado (quem dispara o deploy não pode aprová-lo sozinho, se houver mais de um revisor)
 - **Deployment branches and tags:** *Selected branches and tags* → `main` e a regra de tag `v*`
@@ -254,7 +258,9 @@ GitHub → **Settings → Environments → New environment**:
 
 Por que a chave publishable é guardada como *Secret*, se ela é pública? Para que ela nunca seja impressa nos logs e para manter o padrão de que credenciais vivem em Secrets.
 
-**Nunca** cadastre a `SUPABASE_SECRET_KEY` nos ambientes de deploy: o site não precisa dela, e ela ignora todas as regras de segurança do banco. Ela fica apenas no `.env` de quem roda os scripts administrativos (`scripts/`).
+**Nunca** cadastre `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ou outras credenciais administrativas no ambiente do servidor web: o startup e `check_config.py` as recusam em Staging/Production. Scripts administrativos podem receber, como um conjunto completo, as variáveis injetadas do ambiente selecionado ou ler somente o arquivo `.env.staging`/`.env.production` correspondente. Não combinam variáveis de processo com arquivo e nunca recorrem ao `.env` genérico. Arquivos locais de ambiente não devem ser versionados.
+
+`scripts/seed_demo.py` contém dados fictícios e só aceita `APP_ENV=staging`; não há opção para liberá-lo em Production. `scripts/cadastrar_produtores.py` exige Staging ou Production explícitos e, em Production, a opção `--allow-production-writes`. Essa opção é uma confirmação adicional, não substitui a validação do ambiente e da fonte de configuração.
 
 ## 10. Deploy e rollback
 
@@ -289,7 +295,7 @@ Qualquer plataforma que rode Python com gunicorn serve (Render, Railway, Fly.io,
 1. Implemente o passo **Publicar** no `deploy.yml` para a plataforma escolhida, usando o pacote `dist/*.tar.gz` ou a integração com o GitHub dela. Credenciais da plataforma vão para os Secrets do ambiente.
 2. Configure na plataforma:
    - comando de início: `gunicorn --bind 0.0.0.0:$PORT --workers 2 app:app`;
-   - variáveis: `APP_ENV` (`staging` ou `production`), `APP_VERSION`, `TRUST_PROXY=1`, `SESSION_COOKIE_SECURE=true`, `FLASK_SECRET_KEY`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`.
+   - variáveis: `APP_ENV` (`staging` ou `production`), a referência independente (`STAGING_PROJECT_REF` ou `PRODUCTION_PROJECT_REF`), `APP_VERSION`, `TRUST_PROXY=1`, `SESSION_COOKIE_SECURE=true`, `FLASK_SECRET_KEY`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`.
 3. No Supabase de cada ambiente: Authentication → URL Configuration → `Site URL` = `APP_URL`, e adicione `APP_URL/conta/callback` às Redirect URLs.
 4. Preencha `APP_URL` e mude `DEPLOY_ENABLED` para `true` no ambiente.
 5. Faça o primeiro deploy em `staging`, valide e só então em `production`.

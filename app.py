@@ -12,8 +12,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-# Os testes definem FEITO_SKIP_DOTENV=1 para nunca carregar as credenciais reais do .env
-if os.getenv("FEITO_SKIP_DOTENV") != "1":
+# .env é uma fonte local de Development; Staging/Production usam somente variáveis injetadas.
+if (
+    os.getenv("FEITO_SKIP_DOTENV") != "1"
+    and os.getenv("APP_ENV", "").strip().lower() == "development"
+):
     load_dotenv(BASE_DIR / ".env")
 
 from flask import Flask, flash, redirect, render_template, request  # noqa: E402
@@ -21,7 +24,13 @@ from flask_wtf.csrf import CSRFError, CSRFProtect  # noqa: E402
 from postgrest.exceptions import APIError  # noqa: E402
 from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
-from config import Config  # noqa: E402
+from config import (  # noqa: E402
+    Config,
+    EnvironmentConfigurationError,
+    require_app_environment,
+    validate_supabase_project_identity,
+    web_admin_credential_names,
+)
 from core import cart, helpers  # noqa: E402
 from core.auth import current_user, refresh_if_needed  # noqa: E402
 from core.icons import icon  # noqa: E402
@@ -37,22 +46,43 @@ class InsecureConfigurationError(RuntimeError):
 
 def _check_deployed_config(app: Flask) -> None:
     """Em homologação/produção, recusa iniciar com configuração insegura."""
-    if app.config.get("APP_ENV") not in ("staging", "production"):
+    environment = app.config.get("APP_ENV")
+    if environment not in ("staging", "production"):
         return
     problems = []
     if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
         problems.append("FLASK_SECRET_KEY não definida")
     if not app.config.get("SESSION_COOKIE_SECURE"):
         problems.append("SESSION_COOKIE_SECURE precisa ser true (HTTPS)")
+    credential_values = dict(os.environ)
+    credential_values.update(app.config)
+    admin_credentials = web_admin_credential_names(credential_values)
+    if admin_credentials:
+        problems.append(
+            "credenciais Supabase administrativas não podem estar no processo web "
+            f"({', '.join(admin_credentials)})"
+        )
+    expected_ref_name = (
+        "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
+    )
+    try:
+        validate_supabase_project_identity(
+            environment,
+            app.config.get("SUPABASE_URL", ""),
+            expected_project_ref=app.config.get(expected_ref_name),
+        )
+    except EnvironmentConfigurationError as error:
+        problems.append(str(error))
     if problems:
         raise InsecureConfigurationError(
-            f"Configuração insegura para APP_ENV={app.config['APP_ENV']}: " + "; ".join(problems)
+            f"Configuração insegura para APP_ENV={environment}: " + "; ".join(problems)
         )
 
 
 def create_app(config_class: type = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
+    app.config["APP_ENV"] = require_app_environment(app.config.get("APP_ENV"))
     csrf.init_app(app)
     _check_deployed_config(app)
 
@@ -61,7 +91,9 @@ def create_app(config_class: type = Config) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
-        app.logger.warning("FLASK_SECRET_KEY não definida no .env: as sessões serão perdidas a cada reinício.")
+        app.logger.warning(
+            "FLASK_SECRET_KEY não definida na configuração: as sessões serão perdidas a cada reinício."
+        )
 
     register_blueprints(app)
     _register_template_helpers(app)

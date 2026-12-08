@@ -110,6 +110,8 @@ jobs:
           APP_ENV: ${{ inputs.environment }}
           APP_URL: ${{ vars.APP_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           FLASK_SECRET_KEY: ${{ secrets.FLASK_SECRET_KEY }}
           SESSION_COOKIE_SECURE: "true"
@@ -133,7 +135,8 @@ jobs:
           # IMPLEMENTAR quando a plataforma for escolhida (Render, Railway, Fly.io, VPS...).
           # Use o pacote dist/$ARTIFACT.tar.gz e as credenciais do ambiente (secrets.*).
           # Defina na plataforma: APP_ENV=$TARGET, APP_VERSION=$VERSION, TRUST_PROXY=1,
-          # SESSION_COOKIE_SECURE=true, FLASK_SECRET_KEY, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY.
+          # SESSION_COOKIE_SECURE=true, FLASK_SECRET_KEY, SUPABASE_URL,
+          # SUPABASE_PUBLISHABLE_KEY e a referência esperada do ambiente.
           # Comando de início: gunicorn --bind 0.0.0.0:$PORT --workers 2 app:app
           echo "::error::Passo de publicação ainda não implementado para nenhuma plataforma."
           exit 1

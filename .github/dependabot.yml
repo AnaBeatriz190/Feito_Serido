@@ -36,6 +36,21 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  - package-ecosystem: pip
+    directory: "/staging_tests"  # staging_tests/requirements.txt
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(staging)"
+    groups:
+      testes-staging:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

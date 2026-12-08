@@ -20,6 +20,15 @@ from core.helpers import (
     whatsapp_link,
 )
 from core.supabase import public_client, user_client
+from routes.mercadopago_demo import (
+    MERCADOPAGO_TEST_PAYMENT,
+    MERCADOPAGO_TEST_PAYMENT_LABEL,
+    TestAccessTokenMissing,
+    TestPreferenceUnavailable,
+    TestReturnUrlUnavailable,
+    create_test_checkout,
+    staging_checkout_enabled,
+)
 
 shop_bp = Blueprint("shop", __name__)
 
@@ -256,7 +265,15 @@ def _checkout_form_defaults(user: dict) -> dict:
     }
 
 
-def _validate_checkout(form: dict) -> dict:
+def _checkout_payment_methods() -> dict:
+    payment_methods = dict(PAYMENT_METHODS)
+    if staging_checkout_enabled():
+        payment_methods[MERCADOPAGO_TEST_PAYMENT] = MERCADOPAGO_TEST_PAYMENT_LABEL
+    return payment_methods
+
+
+def _validate_checkout(form: dict, payment_methods: dict | None = None) -> dict:
+    allowed_payment_methods = payment_methods or PAYMENT_METHODS
     errors = {}
     if len(form.get("name", "").strip()) < 3:
         errors["name"] = "Informe seu nome completo."
@@ -264,7 +281,7 @@ def _validate_checkout(form: dict) -> dict:
         errors["phone"] = "Informe um WhatsApp com DDD."
     if form.get("delivery_method") not in DELIVERY_METHODS:
         errors["delivery_method"] = "Escolha a forma de entrega."
-    if form.get("payment_method") not in PAYMENT_METHODS:
+    if form.get("payment_method") not in allowed_payment_methods:
         errors["payment_method"] = "Escolha a forma de pagamento."
     if form.get("delivery_method") == "delivery":
         for field, label in (
@@ -280,6 +297,45 @@ def _validate_checkout(form: dict) -> dict:
         if form.get("zip") and len(digits(form["zip"])) != 8:
             errors["zip"] = "CEP deve ter 8 dígitos."
     return errors
+
+
+def _mercadopago_preference_items(data: dict) -> list[dict] | None:
+    if len(data["groups"]) != 1:
+        return None
+    artisan_ids = {line["product"].get("artisan_id") for line in data["lines"]}
+    if len(artisan_ids) != 1 or None in artisan_ids:
+        return None
+
+    items = []
+    for line in data["lines"]:
+        product = line["product"]
+        quantity = line["quantity"]
+        try:
+            price = Decimal(str(product["price"]))
+            rounded_price = price.quantize(Decimal("0.01"))
+        except (KeyError, ArithmeticError, ValueError):
+            return None
+        if (
+            not isinstance(quantity, int)
+            or isinstance(quantity, bool)
+            or not 1 <= quantity <= 99
+            or not price.is_finite()
+            or price <= 0
+            or (not product["made_to_order"] and quantity > product["stock"])
+            or not product.get("id")
+            or not str(product.get("name", "")).strip()
+        ):
+            return None
+        items.append(
+            {
+                "id": str(product["id"]),
+                "title": str(product["name"]).strip()[:255],
+                "quantity": quantity,
+                "currency_id": "BRL",
+                "unit_price": float(rounded_price),
+            }
+        )
+    return items or None
 
 
 @shop_bp.route("/checkout", methods=["GET", "POST"])
@@ -300,6 +356,7 @@ def checkout():
         return redirect(url_for("shop.cart_page"))
 
     form = _checkout_form_defaults(user)
+    payment_methods = _checkout_payment_methods()
     errors: dict = {}
     if request.method == "POST":
         form = {
@@ -321,26 +378,56 @@ def checkout():
             )
         }
         form["email"] = form["email"] or user["email"]
-        errors = _validate_checkout(form)
+        errors = _validate_checkout(form, payment_methods)
         if data["warnings"]:
             for warning in data["warnings"]:
                 flash(warning, "info")
             errors.setdefault("_cart", "Seu carrinho mudou. Revise antes de confirmar.")
         if not errors:
-            items = [{"product_id": line["product"]["id"], "quantity": line["quantity"]} for line in data["lines"]]
-            try:
-                order = user_client().rpc("place_order", {"p_items": items, "p_customer": form}).execute().data
-            except APIError as error:
-                flash(error_message(error, "Não foi possível registrar o pedido. Tente novamente."), "error")
+            if form["payment_method"] == MERCADOPAGO_TEST_PAYMENT:
+                if len(data["groups"]) != 1:
+                    errors["payment_method"] = (
+                        "O Mercado Pago (teste) só está disponível para carrinhos de uma única artesã."
+                    )
+                else:
+                    preference_items = _mercadopago_preference_items(data)
+                    if not preference_items:
+                        errors["_cart"] = "Não foi possível validar os produtos e quantidades do carrinho."
+                        flash(errors["_cart"], "error")
+                    else:
+                        try:
+                            checkout_url = create_test_checkout(preference_items)
+                        except TestAccessTokenMissing:
+                            flash("A credencial de teste do Mercado Pago não está configurada.", "error")
+                        except TestReturnUrlUnavailable:
+                            flash("Configure uma URL pública HTTPS para os retornos do checkout de teste.", "error")
+                        except TestPreferenceUnavailable:
+                            flash("Não foi possível iniciar o checkout de teste. Tente novamente.", "error")
+                        else:
+                            return redirect(checkout_url, code=303)
             else:
-                order = order[0] if isinstance(order, list) else order
-                cart.clear()
-                flash("Pedido realizado! As artesãs foram avisadas e vão confirmar com você.", "success")
-                return redirect(url_for("shop.order_detail", code=order["code"], novo=1))
+                items = [{"product_id": line["product"]["id"], "quantity": line["quantity"]} for line in data["lines"]]
+                try:
+                    order = user_client().rpc("place_order", {"p_items": items, "p_customer": form}).execute().data
+                except APIError as error:
+                    flash(error_message(error, "Não foi possível registrar o pedido. Tente novamente."), "error")
+                else:
+                    order = order[0] if isinstance(order, list) else order
+                    cart.clear()
+                    flash("Pedido realizado! As artesãs foram avisadas e vão confirmar com você.", "success")
+                    return redirect(url_for("shop.order_detail", code=order["code"], novo=1))
         elif "_cart" not in errors:
             flash("Confira os campos destacados.", "error")
 
-    return render_template("shop/checkout.html", cart=data, form=form, errors=errors, states=BR_STATES)
+    return render_template(
+        "shop/checkout.html",
+        cart=data,
+        form=form,
+        errors=errors,
+        states=BR_STATES,
+        payment_methods=payment_methods,
+        mercadopago_test_enabled=staging_checkout_enabled(),
+    )
 
 
 # --------------------------------------------------------------------------- pedidos

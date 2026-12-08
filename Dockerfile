@@ -15,8 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # 2) Copia o restante do código da aplicação (templates, static, app.py, etc.)
 COPY . .
 
-# Documenta a porta usada pelo Flask
+# Documenta a porta usada pelo servidor WSGI
 EXPOSE 5000
 
-# Comando para iniciar a aplicação
-CMD ["python", "app.py"]
+# O contêiner não assume Development quando APP_ENV estiver ausente.
+CMD ["sh", "-c", "if [ -z \"${APP_ENV:-}\" ]; then echo 'APP_ENV must be explicitly set (development, test, staging, or production).' >&2; exit 1; fi; exec gunicorn --bind \"0.0.0.0:${PORT:-5000}\" app:app"]

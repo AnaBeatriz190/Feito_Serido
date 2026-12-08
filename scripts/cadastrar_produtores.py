@@ -4,8 +4,9 @@ Cadastra os primeiros produtores reais e seus produtos na vitrine.
 Uso (na raiz do projeto):
     python scripts/cadastrar_produtores.py
 
-- Usa a SUPABASE_SECRET_KEY do .env só para criar as contas das lojas; os produtos
+- Usa a SUPABASE_SECRET_KEY do ambiente selecionado só para criar as contas das lojas; os produtos
   são cadastrados entrando como cada loja (mesmas regras de segurança do painel).
+- Em Production, exige --allow-production-writes.
 - Idempotente: lojas e produtos já existentes (mesmo e-mail / mesmo nome) são mantidos.
 - As lojas são criadas com e-mails internos (@lojas.feitonoserido.local), sem senha conhecida.
   Para entregar a loja ao produtor: Supabase > Authentication > Users > editar o e-mail
@@ -15,6 +16,7 @@ Uso (na raiz do projeto):
 
 from __future__ import annotations
 
+import argparse
 import secrets
 import sys
 from pathlib import Path
@@ -22,13 +24,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from dotenv import load_dotenv  # noqa: E402
-
-load_dotenv(ROOT / ".env")
-
 from supabase import ClientOptions, create_client  # noqa: E402
 
-from config import Config  # noqa: E402
+from config import (  # noqa: E402
+    Config,
+    EnvironmentConfig,
+    EnvironmentConfigurationError,
+    load_admin_environment_config,
+    require_production_write_authorization,
+    validate_supabase_project_identity,
+)
 from core.helpers import unique_slug  # noqa: E402
 
 PHOTOS = ROOT / "scripts" / "fotos"
@@ -136,21 +141,39 @@ PRODUCERS = [
 ]
 
 
-def admin_client():
-    if not Config.SUPABASE_URL or not Config.SUPABASE_SECRET_KEY:
-        sys.exit("Defina SUPABASE_URL e SUPABASE_SECRET_KEY no .env.")
+def admin_client(
+    settings: EnvironmentConfig,
+    *,
+    allow_production_writes: bool = False,
+):
+    require_production_write_authorization(
+        settings["APP_ENV"],
+        authorized=allow_production_writes,
+    )
+    validate_supabase_project_identity(
+        settings["APP_ENV"],
+        settings["SUPABASE_URL"],
+        expected_project_ref=settings.get("SUPABASE_PROJECT_REF"),
+    )
+    if not settings["SUPABASE_URL"] or not settings["SUPABASE_SECRET_KEY"]:
+        sys.exit("Defina as credenciais Supabase do ambiente selecionado.")
     return create_client(
-        Config.SUPABASE_URL,
-        Config.SUPABASE_SECRET_KEY,
+        settings["SUPABASE_URL"],
+        settings["SUPABASE_SECRET_KEY"],
         options=ClientOptions(auto_refresh_token=False, persist_session=False),
     )
 
 
-def store_client(email: str, password: str):
+def store_client(settings: EnvironmentConfig, email: str, password: str):
     """Entra como a própria loja: os cadastros passam pelas mesmas regras (RLS) do painel."""
+    validate_supabase_project_identity(
+        settings["APP_ENV"],
+        settings["SUPABASE_URL"],
+        expected_project_ref=settings.get("SUPABASE_PROJECT_REF"),
+    )
     sb = create_client(
-        Config.SUPABASE_URL,
-        Config.SUPABASE_PUBLISHABLE_KEY,
+        settings["SUPABASE_URL"],
+        settings["SUPABASE_PUBLISHABLE_KEY"],
         options=ClientOptions(auto_refresh_token=False, persist_session=False),
     )
     sb.auth.sign_in_with_password({"email": email, "password": password})
@@ -178,7 +201,18 @@ def upload_photo(sb, user_id: str, filename: str) -> str:
 
 
 def main():
-    admin = admin_client()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--allow-production-writes",
+        action="store_true",
+        help="autoriza explicitamente escritas administrativas em Production",
+    )
+    args = parser.parse_args()
+    try:
+        settings = load_admin_environment_config()
+        admin = admin_client(settings, allow_production_writes=args.allow_production_writes)
+    except (EnvironmentConfigurationError, PermissionError) as error:
+        parser.error(str(error))
 
     for producer in PRODUCERS:
         # Senha temporária aleatória, usada só por este script. A loja ainda usa e-mail
@@ -206,7 +240,7 @@ def main():
             ).user
             print(f"Loja criada: {producer['store_name']}")
 
-        sb = store_client(producer["email"], password)
+        sb = store_client(settings, producer["email"], password)
         sb.table("profiles").update({"bio": producer["bio"]}).eq("id", user.id).execute()
         category_id = sb.table("categories").select("id").eq("slug", "doces-sabores").single().execute().data["id"]
         existing = {row["name"] for row in sb.table("products").select("name").eq("artisan_id", user.id).execute().data}
