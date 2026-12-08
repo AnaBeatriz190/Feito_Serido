@@ -172,9 +172,7 @@ def validate_database_uri(uri: str, expected_ref: str) -> str:
         hostname = parsed.hostname
         port = parsed.port
     except ValueError:
-        raise PreflightError(
-            "URI PostgreSQL inválida; o destino não foi validado."
-        ) from None
+        raise PreflightError("URI PostgreSQL inválida; o destino não foi validado.") from None
 
     if (
         parsed.scheme not in {"postgres", "postgresql"}
@@ -185,19 +183,14 @@ def validate_database_uri(uri: str, expected_ref: str) -> str:
         or parsed.fragment
     ):
         raise PreflightError(
-            "URI recusada: informe uma URI PostgreSQL válida sem parâmetros de "
-            "redirecionamento de host."
+            "URI recusada: informe uma URI PostgreSQL válida sem parâmetros de redirecionamento de host."
         )
 
     if hostname.lower() == f"db.{expected_ref}.supabase.co" and port in {None, 5432}:
         return "direct"
 
     pooler_username = unquote(parsed.username)
-    if (
-        SESSION_POOLER_HOST.fullmatch(hostname)
-        and port == 5432
-        and pooler_username == f"postgres.{expected_ref}"
-    ):
+    if SESSION_POOLER_HOST.fullmatch(hostname) and port == 5432 and pooler_username == f"postgres.{expected_ref}":
         return "session_pooler"
 
     raise PreflightError(
@@ -213,9 +206,7 @@ def read_database_uri() -> str:
         try:
             return getpass.getpass("URI PostgreSQL Staging (entrada oculta): ").strip()
         except (getpass.GetPassWarning, EOFError):
-            raise PreflightError(
-                "Use um terminal interativo com entrada oculta para informar a URI."
-            ) from None
+            raise PreflightError("Use um terminal interativo com entrada oculta para informar a URI.") from None
 
 
 def inspect_database(connection: Any) -> tuple[list[tuple[str, bool, bool]], list[tuple[str, bool]]]:
@@ -236,20 +227,14 @@ def main() -> int:
             print("Session Pooler validado para o projeto Staging: modo Session, porta 5432.")
         else:
             print("Direct Connection validada para o projeto Staging selecionado.")
-            print(
-                "Nota de rede: Direct Connection requer IPv6, salvo se o projeto "
-                "tiver o complemento IPv4."
-            )
+            print("Nota de rede: Direct Connection requer IPv6, salvo se o projeto tiver o complemento IPv4.")
 
         with psycopg.connect(
             uri,
             connect_timeout=CONNECT_TIMEOUT_SECONDS,
             sslmode="require",
             application_name="staging-postgres-preflight",
-            options=(
-                "-c default_transaction_read_only=on "
-                f"-c statement_timeout={STATEMENT_TIMEOUT_MS}"
-            ),
+            options=(f"-c default_transaction_read_only=on -c statement_timeout={STATEMENT_TIMEOUT_MS}"),
         ) as connection:
             functions, privileges = inspect_database(connection)
     except PreflightError as error:
@@ -257,8 +242,7 @@ def main() -> int:
         return 1
     except psycopg.Error:
         print(
-            "Não foi possível conectar ou concluir os diagnósticos. "
-            "Detalhes do erro e da URI foram omitidos.",
+            "Não foi possível conectar ou concluir os diagnósticos. Detalhes do erro e da URI foram omitidos.",
             file=sys.stderr,
         )
         print(
@@ -279,10 +263,7 @@ def main() -> int:
             if not exists:
                 print(f"  - public.{name}")
     print(f"EXECUTE nas funções exigidas: {executable_functions}/4.")
-    print(
-        "Privilégios para a suíte: "
-        + ("suficientes." if not failed_privileges else "insuficientes.")
-    )
+    print("Privilégios para a suíte: " + ("suficientes." if not failed_privileges else "insuficientes."))
     for label, granted in privileges:
         if not granted:
             print(f"  - Falta: {label}")
