@@ -80,9 +80,7 @@ class Scenario:
         self.product_counter += 1
         slug = f"{self.prefix}-p{self.product_counter}"
         with _connect(self.database.dsn, f"{self.prefix}-setup") as connection:
-            category = connection.execute(
-                "SELECT id FROM public.categories WHERE slug = 'ceramica'"
-            ).fetchone()
+            category = connection.execute("SELECT id FROM public.categories WHERE slug = 'ceramica'").fetchone()
             if category is None:
                 raise RuntimeError("A categoria de teste não existe no Staging.")
             product_id = connection.execute(
@@ -253,9 +251,7 @@ def _read_database_dsn() -> str:
         try:
             return getpass.getpass("PostgreSQL Staging DSN (entrada oculta): ").strip()
         except getpass.GetPassWarning:
-            raise RuntimeError(
-                "Defina STAGING_TEST_DATABASE_URL ou use um terminal com entrada oculta."
-            ) from None
+            raise RuntimeError("Defina STAGING_TEST_DATABASE_URL ou use um terminal com entrada oculta.") from None
 
 
 def _connect(dsn: str, application_name: str):
@@ -279,9 +275,7 @@ def _required_uuid(variable_name: str) -> str:
     try:
         return str(uuid.UUID(value))
     except ValueError:
-        raise RuntimeError(
-            f"Defina {variable_name} com o UUID da conta fictícia correspondente no Staging."
-        ) from None
+        raise RuntimeError(f"Defina {variable_name} com o UUID da conta fictícia correspondente no Staging.") from None
 
 
 def _load_staging_database() -> StagingDatabase:
@@ -317,9 +311,7 @@ def _load_staging_database() -> StagingDatabase:
         ).fetchall()
     roles_by_id = {row[0]: row[1] for row in rows}
     if roles_by_id.get(buyer_id) != "buyer" or roles_by_id.get(artisan_id) != "artisan":
-        raise RuntimeError(
-            "Os UUIDs precisam corresponder às contas fictícias buyer/artisan do Staging."
-        )
+        raise RuntimeError("Os UUIDs precisam corresponder às contas fictícias buyer/artisan do Staging.")
     return StagingDatabase(dsn, buyer_id, artisan_id)
 
 
@@ -389,18 +381,12 @@ def _wait_for_lock_waiters(
                 (application_names,),
             ).fetchall()
             blockers_by_session = {row[0]: row[1] for row in rows}
-            if (
-                set(blockers_by_session) == set(application_names)
-                and all(
-                    blocker_pid in blockers_by_session[name]
-                    for name in application_names
-                )
+            if set(blockers_by_session) == set(application_names) and all(
+                blocker_pid in blockers_by_session[name] for name in application_names
             ):
                 return
             time.sleep(0.05)
-    raise AssertionError(
-        "As sessões não foram observadas aguardando o mesmo lock de fixture."
-    )
+    raise AssertionError("As sessões não foram observadas aguardando o mesmo lock de fixture.")
 
 
 def _row_lock_available(
@@ -470,10 +456,7 @@ def _run_controlled_conflict(
             probe_lock[1],
         )
         blocker.rollback()
-        outcomes = [
-            future.result(timeout=WORKER_RESULT_TIMEOUT_SECONDS)
-            for future in futures
-        ]
+        outcomes = [future.result(timeout=WORKER_RESULT_TIMEOUT_SECONDS) for future in futures]
     finally:
         blocker.rollback()
         blocker.close()
@@ -572,15 +555,9 @@ def test_buyer_cancel_races_artisan_confirmation(scenario: Scenario):
         ),
     )
 
-    assert item_lock_available, (
-        "A operação da artesã não deve bloquear o item antes de obter o lock do pedido."
-    )
+    assert item_lock_available, "A operação da artesã não deve bloquear o item antes de obter o lock do pedido."
     assert sum(outcome.succeeded for outcome in outcomes) == 1
-    assert all(
-        outcome.sqlstate == "P0001"
-        for outcome in outcomes
-        if not outcome.succeeded
-    )
+    assert all(outcome.sqlstate == "P0001" for outcome in outcomes if not outcome.succeeded)
     status, item_statuses = _assert_order_status_matches_items(scenario, order_id)
     if status == "cancelled":
         assert item_statuses == ["cancelled"]
@@ -615,15 +592,9 @@ def test_buyer_cancel_races_artisan_item_cancel_without_double_restore(
         ),
     )
 
-    assert item_lock_available, (
-        "O cancelamento do item não deve bloquear o item antes do lock do pedido."
-    )
+    assert item_lock_available, "O cancelamento do item não deve bloquear o item antes do lock do pedido."
     assert any(outcome.succeeded for outcome in outcomes)
-    assert all(
-        outcome.sqlstate == "P0001"
-        for outcome in outcomes
-        if not outcome.succeeded
-    )
+    assert all(outcome.sqlstate == "P0001" for outcome in outcomes if not outcome.succeeded)
     status, item_statuses = _assert_order_status_matches_items(scenario, order_id)
     assert status == "cancelled"
     assert item_statuses == ["cancelled"]
@@ -666,9 +637,7 @@ def test_inverse_checkouts_on_shared_products_do_not_deadlock(scenario: Scenario
         "O checkout com payload inverso não deve segurar o produto maior enquanto "
         "aguarda o menor; isso verifica a ordem determinística dos locks."
     )
-    assert all(outcome.succeeded for outcome in outcomes), [
-        outcome.sqlstate for outcome in outcomes
-    ]
+    assert all(outcome.succeeded for outcome in outcomes), [outcome.sqlstate for outcome in outcomes]
     order_ids = [str(outcome.value) for outcome in outcomes]
     assert len(set(order_ids)) == 2
     for order_id in order_ids:

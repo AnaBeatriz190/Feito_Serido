@@ -71,9 +71,7 @@ def validate(env: dict[str, str], environment: str) -> tuple[list[str], list[str
         configured_environment = ""
         required_problems.append(str(error))
     if configured_environment and configured_environment != environment:
-        required_problems.append(
-            f"APP_ENV={configured_environment} não corresponde ao ambiente {environment}"
-        )
+        required_problems.append(f"APP_ENV={configured_environment} não corresponde ao ambiente {environment}")
 
     def get(*names: str) -> str:
         return next((env[n].strip() for n in names if env.get(n, "").strip()), "")
@@ -98,9 +96,7 @@ def validate(env: dict[str, str], environment: str) -> tuple[list[str], list[str
         problems.append("FLASK_SECRET_KEY fraca: use pelo menos 32 caracteres aleatórios")
 
     if environment in ("staging", "production"):
-        expected_ref_name = (
-            "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
-        )
+        expected_ref_name = "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
         try:
             validate_supabase_project_identity(
                 environment,

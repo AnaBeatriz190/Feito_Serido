@@ -31,14 +31,17 @@ def test_validate_environment_matches_staging_config_to_explicit_project(
 ) -> None:
     _staging_config(tmp_path, f"https://{STAGING_REF}.supabase.co")
 
-    assert preflight.validate_environment(
-        {
-            "APP_ENV": " STAGING ",
-            "STAGING_PROJECT_REF": STAGING_REF,
-            "SUPABASE_URL": f"https://{STAGING_REF}.supabase.co",
-        },
-        tmp_path,
-    ) == STAGING_REF
+    assert (
+        preflight.validate_environment(
+            {
+                "APP_ENV": " STAGING ",
+                "STAGING_PROJECT_REF": STAGING_REF,
+                "SUPABASE_URL": f"https://{STAGING_REF}.supabase.co",
+            },
+            tmp_path,
+        )
+        == STAGING_REF
+    )
 
     with pytest.raises(preflight.PreflightError, match="não corresponde"):
         preflight.validate_environment(
@@ -81,18 +84,23 @@ def test_validate_environment_does_not_mix_partial_process_source_with_file(
 
 
 def test_validate_direct_uri_remains_supported() -> None:
-    assert preflight.validate_database_uri(
-        f"postgresql://staging_user:fake-password@db.{STAGING_REF}.supabase.co:5432/postgres",
-        STAGING_REF,
-    ) == "direct"
+    assert (
+        preflight.validate_database_uri(
+            f"postgresql://staging_user:fake-password@db.{STAGING_REF}.supabase.co:5432/postgres",
+            STAGING_REF,
+        )
+        == "direct"
+    )
 
 
 def test_validate_session_pooler_accepts_only_expected_project() -> None:
-    assert preflight.validate_database_uri(
-        f"postgresql://postgres.{STAGING_REF}:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:5432/postgres",
-        STAGING_REF,
-    ) == "session_pooler"
+    assert (
+        preflight.validate_database_uri(
+            f"postgresql://postgres.{STAGING_REF}:fake-password@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+            STAGING_REF,
+        )
+        == "session_pooler"
+    )
 
 
 def test_concurrency_loader_rejects_production_before_reading_database_uri(
@@ -151,8 +159,7 @@ def test_concurrency_loader_requires_both_fixture_uuids_before_connecting(
     monkeypatch.setenv("STAGING_PROJECT_REF", STAGING_REF)
     monkeypatch.setenv(
         "STAGING_TEST_DATABASE_URL",
-        "postgresql://staging_user:fake-password@"
-        f"db.{STAGING_REF}.supabase.co:5432/postgres",
+        f"postgresql://staging_user:fake-password@db.{STAGING_REF}.supabase.co:5432/postgres",
     )
     if buyer_id:
         monkeypatch.setenv("STAGING_TEST_BUYER_ID", buyer_id)
@@ -164,10 +171,7 @@ def test_concurrency_loader_requires_both_fixture_uuids_before_connecting(
         monkeypatch.delenv("STAGING_TEST_ARTISAN_ID", raising=False)
 
     def reject_connection(*args: object, **kwargs: object) -> None:
-        pytest.fail(
-            f"UUIDs devem ser validados antes da conexão "
-            f"({len(args) + len(kwargs)} argumento(s))."
-        )
+        pytest.fail(f"UUIDs devem ser validados antes da conexão ({len(args) + len(kwargs)} argumento(s)).")
 
     monkeypatch.setattr(
         concurrency,
@@ -182,20 +186,13 @@ def test_concurrency_loader_requires_both_fixture_uuids_before_connecting(
 @pytest.mark.parametrize(
     "uri",
     [
-        f"postgresql://postgres.{STAGING_REF}:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:6543/postgres",
-        "postgresql://postgres.other-project:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:5432/postgres",
-        f"postgresql://other-user.{STAGING_REF}:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:5432/postgres",
-        f"postgresql://postgres.{STAGING_REF}:fake-password@"
-        "attacker.example.com:5432/postgres",
-        f"postgresql://postgres.{STAGING_REF}:fake-password@"
-        "custom.pooler.supabase.com:5432/postgres",
-        "postgresql://staging_user:fake-password@"
-        "db.other-project.supabase.co:5432/postgres",
-        f"mysql://postgres.{STAGING_REF}:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+        f"postgresql://postgres.{STAGING_REF}:fake-password@aws-0-us-east-1.pooler.supabase.com:6543/postgres",
+        "postgresql://postgres.other-project:fake-password@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+        f"postgresql://other-user.{STAGING_REF}:fake-password@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+        f"postgresql://postgres.{STAGING_REF}:fake-password@attacker.example.com:5432/postgres",
+        f"postgresql://postgres.{STAGING_REF}:fake-password@custom.pooler.supabase.com:5432/postgres",
+        "postgresql://staging_user:fake-password@db.other-project.supabase.co:5432/postgres",
+        f"mysql://postgres.{STAGING_REF}:fake-password@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
         f"postgresql://postgres.{STAGING_REF}:fake-password@"
         "aws-0-us-east-1.pooler.supabase.com:5432/postgres?host=attacker.example.com",
     ],
@@ -209,17 +206,12 @@ def test_invalid_uri_is_rejected_before_connection_without_printing_it(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    fake_uri = (
-        "postgresql://postgres.other-project:fake-password@"
-        "aws-0-us-east-1.pooler.supabase.com:5432/postgres"
-    )
+    fake_uri = "postgresql://postgres.other-project:fake-password@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
     monkeypatch.setattr(preflight, "validate_environment", lambda _: STAGING_REF)
     monkeypatch.setattr(preflight, "read_database_uri", lambda: fake_uri)
 
     def reject_connection(*args: object, **kwargs: object) -> None:
-        pytest.fail(
-            f"Invalid URI reached connect with {len(args) + len(kwargs)} argument(s)"
-        )
+        pytest.fail(f"Invalid URI reached connect with {len(args) + len(kwargs)} argument(s)")
 
     monkeypatch.setattr(
         preflight.psycopg,

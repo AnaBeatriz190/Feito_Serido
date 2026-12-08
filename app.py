@@ -13,10 +13,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 # .env é uma fonte local de Development; Staging/Production usam somente variáveis injetadas.
-if (
-    os.getenv("FEITO_SKIP_DOTENV") != "1"
-    and os.getenv("APP_ENV", "").strip().lower() == "development"
-):
+if os.getenv("FEITO_SKIP_DOTENV") != "1" and os.getenv("APP_ENV", "").strip().lower() == "development":
     load_dotenv(BASE_DIR / ".env")
 
 from flask import Flask, flash, redirect, render_template, request  # noqa: E402
@@ -59,12 +56,9 @@ def _check_deployed_config(app: Flask) -> None:
     admin_credentials = web_admin_credential_names(credential_values)
     if admin_credentials:
         problems.append(
-            "credenciais Supabase administrativas não podem estar no processo web "
-            f"({', '.join(admin_credentials)})"
+            f"credenciais Supabase administrativas não podem estar no processo web ({', '.join(admin_credentials)})"
         )
-    expected_ref_name = (
-        "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
-    )
+    expected_ref_name = "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
     try:
         validate_supabase_project_identity(
             environment,
@@ -74,9 +68,7 @@ def _check_deployed_config(app: Flask) -> None:
     except EnvironmentConfigurationError as error:
         problems.append(str(error))
     if problems:
-        raise InsecureConfigurationError(
-            f"Configuração insegura para APP_ENV={environment}: " + "; ".join(problems)
-        )
+        raise InsecureConfigurationError(f"Configuração insegura para APP_ENV={environment}: " + "; ".join(problems))
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -91,9 +83,7 @@ def create_app(config_class: type = Config) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
-        app.logger.warning(
-            "FLASK_SECRET_KEY não definida na configuração: as sessões serão perdidas a cada reinício."
-        )
+        app.logger.warning("FLASK_SECRET_KEY não definida na configuração: as sessões serão perdidas a cada reinício.")
 
     register_blueprints(app)
     _register_template_helpers(app)

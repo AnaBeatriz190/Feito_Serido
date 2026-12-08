@@ -25,9 +25,7 @@ def _settings(environment):
 
 def _write_environment_file(directory, name, environment, url=None):
     project_ref = PRODUCTION_REF if environment == "production" else STAGING_REF
-    reference_name = (
-        "PRODUCTION_PROJECT_REF" if environment == "production" else "STAGING_PROJECT_REF"
-    )
+    reference_name = "PRODUCTION_PROJECT_REF" if environment == "production" else "STAGING_PROJECT_REF"
     (directory / name).write_text(
         "\n".join(
             (
@@ -229,9 +227,7 @@ def test_admin_loader_rejects_mismatched_or_unexpected_project(
     url,
     error,
 ):
-    reference_name = (
-        "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
-    )
+    reference_name = "STAGING_PROJECT_REF" if environment == "staging" else "PRODUCTION_PROJECT_REF"
     expected_ref = STAGING_REF if environment == "staging" else PRODUCTION_REF
     injected = {
         "APP_ENV": environment,

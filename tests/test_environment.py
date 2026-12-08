@@ -32,20 +32,14 @@ def test_real_credentials_are_not_loaded():
 
 def _config(**overrides):
     environment = overrides.get("APP_ENV", "test")
-    project_ref = (
-        "productionref1234567" if environment == "production" else "stagingref1234567890"
-    )
+    project_ref = "productionref1234567" if environment == "production" else "stagingref1234567890"
     attrs = {
         "TESTING": True,
         "SECRET_KEY": "x" * 32,
         "SECRET_KEY_IS_EPHEMERAL": False,
         "STAGING_PROJECT_REF": "stagingref1234567890",
         "PRODUCTION_PROJECT_REF": "productionref1234567",
-        "SUPABASE_URL": (
-            f"https://{project_ref}.supabase.co"
-            if environment in {"staging", "production"}
-            else ""
-        ),
+        "SUPABASE_URL": (f"https://{project_ref}.supabase.co" if environment in {"staging", "production"} else ""),
         **overrides,
     }
     return type("EnvConfig", (Config,), attrs)

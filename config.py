@@ -72,18 +72,14 @@ def validate_supabase_project_identity(
     if selected_environment in {"development", "test"}:
         return None
 
-    reference_name = (
-        "STAGING_PROJECT_REF" if selected_environment == "staging" else "PRODUCTION_PROJECT_REF"
-    )
+    reference_name = "STAGING_PROJECT_REF" if selected_environment == "staging" else "PRODUCTION_PROJECT_REF"
     expected_ref = (expected_project_ref or "").strip()
     if not expected_ref:
         raise EnvironmentConfigurationError(
             f"{reference_name} deve ser definido explicitamente para {selected_environment}."
         )
     if not _PROJECT_REF_PATTERN.fullmatch(expected_ref):
-        raise EnvironmentConfigurationError(
-            f"{reference_name} deve conter uma referência válida de projeto Supabase."
-        )
+        raise EnvironmentConfigurationError(f"{reference_name} deve conter uma referência válida de projeto Supabase.")
 
     try:
         parsed = urlsplit(supabase_url)
@@ -105,19 +101,13 @@ def validate_supabase_project_identity(
         or parsed.fragment
         or hostname.lower() != f"{expected_ref}.supabase.co"
     ):
-        raise EnvironmentConfigurationError(
-            f"SUPABASE_URL não corresponde a {reference_name}; configuração recusada."
-        )
+        raise EnvironmentConfigurationError(f"SUPABASE_URL não corresponde a {reference_name}; configuração recusada.")
     return expected_ref
 
 
 def web_admin_credential_names(values: Mapping[str, str | None]) -> tuple[str, ...]:
     """Return names of privileged Supabase credentials present in web configuration."""
-    present = [
-        name
-        for name in _WEB_ADMIN_CREDENTIAL_NAMES
-        if (values.get(name) or "").strip()
-    ]
+    present = [name for name in _WEB_ADMIN_CREDENTIAL_NAMES if (values.get(name) or "").strip()]
     for name in _PUBLISHABLE_KEY_NAMES:
         value = (values.get(name) or "").strip()
         parts = value.split(".")
@@ -142,9 +132,7 @@ def require_app_environment(value: str | None) -> str:
 
     environment = value.strip().lower()
     if environment not in ENVIRONMENTS:
-        raise AppEnvironmentError(
-            "APP_ENV inválido. Use development, test, staging ou production."
-        )
+        raise AppEnvironmentError("APP_ENV inválido. Use development, test, staging ou production.")
     return environment
 
 
@@ -184,9 +172,7 @@ def _load_selected_environment_values(
         raise EnvironmentConfigurationError(str(error)) from error
 
     if selected_environment not in allowed_environments:
-        raise EnvironmentConfigurationError(
-            f"Esta operação exige APP_ENV em: {', '.join(allowed_environments)}."
-        )
+        raise EnvironmentConfigurationError(f"Esta operação exige APP_ENV em: {', '.join(allowed_environments)}.")
 
     if any(name in process_environment for name in _CONFIG_SOURCE_NAMES):
         values = process_environment
@@ -194,8 +180,7 @@ def _load_selected_environment_values(
         env_file = (project_dir or BASE_DIR) / f".env.{selected_environment}"
         if not env_file.is_file():
             raise EnvironmentConfigurationError(
-                f"Defina as variáveis do ambiente ou crie o arquivo selecionado "
-                f".env.{selected_environment}."
+                f"Defina as variáveis do ambiente ou crie o arquivo selecionado .env.{selected_environment}."
             )
 
         values = dotenv_values(env_file, encoding="utf-8", interpolate=False)
@@ -208,8 +193,7 @@ def _load_selected_environment_values(
             ) from error
         if configured_file_environment != selected_environment:
             raise EnvironmentConfigurationError(
-                f"APP_ENV no arquivo selecionado não corresponde ao ambiente "
-                f"'{selected_environment}'."
+                f"APP_ENV no arquivo selecionado não corresponde ao ambiente '{selected_environment}'."
             )
 
     return selected_environment, values
@@ -237,9 +221,7 @@ def load_staging_connection_config(
     )
     url = _environment_value(values, "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL").rstrip("/")
     if not url:
-        raise EnvironmentConfigurationError(
-            "SUPABASE_URL está ausente na fonte selecionada para Staging."
-        )
+        raise EnvironmentConfigurationError("SUPABASE_URL está ausente na fonte selecionada para Staging.")
     project_ref = validate_supabase_project_identity(
         selected_environment,
         url,
@@ -291,9 +273,7 @@ def load_admin_environment_config(
         url,
         expected_project_ref=_environment_value(
             values,
-            "STAGING_PROJECT_REF"
-            if selected_environment == "staging"
-            else "PRODUCTION_PROJECT_REF",
+            "STAGING_PROJECT_REF" if selected_environment == "staging" else "PRODUCTION_PROJECT_REF",
         ),
     )
 
@@ -326,14 +306,9 @@ def require_production_write_authorization(
 ) -> None:
     selected_environment = require_app_environment(environment)
     if selected_environment not in {"staging", "production"}:
-        raise PermissionError(
-            "Escritas administrativas são permitidas somente em Staging ou Production."
-        )
+        raise PermissionError("Escritas administrativas são permitidas somente em Staging ou Production.")
     if selected_environment == "production" and not authorized:
-        raise PermissionError(
-            "Escritas administrativas em Production exigem a opção "
-            "--allow-production-writes."
-        )
+        raise PermissionError("Escritas administrativas em Production exigem a opção --allow-production-writes.")
 
 
 def _env(*names: str, default: str = "") -> str:
