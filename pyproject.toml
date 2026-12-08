@@ -32,6 +32,7 @@ ignore = [
 # Testes usam assert e credenciais claramente fictícias.
 "tests/**" = ["S101", "S105", "S106"]
 "integration_tests/**" = ["S101"]
+"staging_tests/**" = ["S101"]
 # O conftest precisa isolar o ambiente antes de importar a aplicação.
 "tests/conftest.py" = ["E402"]
 # Chama apenas o executável "git" com argumentos fixos, sem shell.
@@ -49,7 +50,7 @@ line-ending = "auto"   # LF no Linux (CI) e CRLF no Windows (core.autocrlf)
 
 # ---------------------------------------------------------------- Bandit (segurança)
 [tool.bandit]
-exclude_dirs = [".venv", "tests", "integration_tests"]
+exclude_dirs = [".venv", "tests", "integration_tests", "staging_tests"]
 
 # ---------------------------------------------------------------- Cobertura
 [tool.coverage.run]
